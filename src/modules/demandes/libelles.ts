@@ -1,0 +1,10 @@
+export const DOCUMENTS = { CNI_RECTO: "Carte d'identité, recto", CNI_VERSO: "Carte d'identité, verso", PHOTO_PROFIL: "Photo de votre visage", JUSTIFICATIF_DOMICILE: "Justificatif de domicile", DOCUMENT_PROFESSIONNEL: "Document professionnel" } as const;
+export type CodeDocument = keyof typeof DOCUMENTS;
+export const GARANTIES = { DOCUMENT_PROPRIETE: "Document de propriété", TITRE_JUSTIFICATIF: "Titre justificatif", DOCUMENT_CONTRACTUEL: "Document contractuel", OBJET_MATERIEL: "Objet matériel", GARANTIE_TIERS: "Garantie d'une autre personne", AUTRE: "Autre garantie" } as const;
+export const SITUATIONS = { SALARIE: "Salarié(e)", COMMERCANT: "Commerçant(e)", ARTISAN: "Artisan", INDEPENDANT: "Travailleur indépendant", AGRICULTEUR: "Agriculture, élevage ou pêche", FONCTIONNAIRE: "Fonction publique", AUTRE: "Autre activité" } as const;
+export const ANCIENNETES = { MOINS_6_MOIS: "Moins de 6 mois", MOINS_2_ANS: "De 6 mois à 2 ans", MOINS_5_ANS: "De 2 à 5 ans", PLUS_5_ANS: "Plus de 5 ans" } as const;
+export const OBJETS = { COMMERCE: "Commerce ou stock", EQUIPEMENT: "Outillage ou équipement", LOGEMENT: "Logement ou travaux", SANTE: "Santé", SCOLARITE: "École ou formation", TRANSPORT: "Transport", AUTRE: "Autre besoin" } as const;
+export const MODES = { MENSUALITES: "Chaque mois", IN_FINE: "En une fois, à la fin" } as const;
+export const CANAUX = { ORANGE_MONEY: "Orange Money", ESPECES: "Espèces" } as const;
+export const CRENEAUX = { MATIN: "Le matin", MIDI: "Entre 12 h et 14 h", APRES_MIDI: "L'après-midi", SOIR: "En fin de journée" } as const;
+export const options = <T extends Record<string, string>>(x: T) => Object.entries(x) as [keyof T & string, string][];

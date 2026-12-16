@@ -1,0 +1,21 @@
+# Dépendances et fichiers produits
+node_modules/
+.next/
+src/generated/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets et données
+.env
+.env.*
+!.env.example
+COMPTES_DEMO.txt
+stockage/
+sauvegardes/
+*.dump
+*.log
+
+# Outils de développement
+.claude/
+AGENTS.md
+CLAUDE.md

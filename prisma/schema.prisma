@@ -1,0 +1,1217 @@
+// Montants : Decimal(18,2). Taux : Decimal(9,6), exprimés en fraction (0.20 = 20 %).
+// Les tables financières sont en ajout seul : voir les déclencheurs de la migration « protections ».
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Énumérations ─────────────────────────
+
+enum RoleCode {
+  SUPER_ADMIN
+  ADMIN
+  AGENT
+  PARRAIN
+  CLIENT
+}
+
+enum UserStatus {
+  ACTIF
+  SUSPENDU
+  FERME
+}
+
+enum OtpPurpose {
+  VERIFICATION_EMAIL
+  REINITIALISATION_MOT_DE_PASSE
+  CONFIRMATION_ESPECES
+  SIGNATURE_CONTRAT
+}
+
+enum DocumentType {
+  CNI_RECTO
+  CNI_VERSO
+  PHOTO_PROFIL
+  JUSTIFICATIF_DOMICILE
+  DOCUMENT_PROFESSIONNEL
+}
+
+enum DocumentStatus {
+  EN_ATTENTE
+  VALIDE
+  REFUSE
+  ILLISIBLE
+  INCOMPLET
+}
+
+enum InterestMode {
+  FORFAITAIRE
+  PERIODIQUE
+  CAPITAL_RESTANT
+}
+
+enum RepaymentMode {
+  MENSUALITES
+  IN_FINE
+}
+
+enum ApplicationStatus {
+  BROUILLON
+  SOUMIS
+  EN_EXAMEN
+  DOCUMENTS_A_COMPLETER
+  EN_ATTENTE_VALIDATION
+  APPROUVE
+  REFUSE
+  CONTRAT_A_SIGNER
+  EN_ATTENTE_DECAISSEMENT
+  DECAISSE
+  ANNULE
+}
+
+enum LoanStatus {
+  EN_PREPARATION
+  ACTIF
+  SOLDE
+  ANNULE
+}
+
+enum InstallmentStatus {
+  A_VENIR
+  PARTIELLE
+  PAYEE
+  ANNULEE
+}
+
+enum PaymentChannel {
+  ORANGE_MONEY
+  ESPECES
+}
+
+enum DisbursementStatus {
+  EN_ATTENTE
+  EN_PREPARATION
+  AGENT_AFFECTE
+  PROGRAMMEE
+  EFFECTUEE
+  CONFIRMEE
+  ANNULEE
+}
+
+enum RepaymentStatus {
+  EN_ATTENTE
+  EN_VERIFICATION
+  CONFIRME
+  REFUSE
+  DOUBLON
+  INTROUVABLE
+  CORRIGE
+}
+
+enum AppointmentStatus {
+  DEMANDE
+  AGENT_AFFECTE
+  PROGRAMME
+  EFFECTUE
+  ANNULE
+}
+
+enum GuaranteeType {
+  DOCUMENT_PROPRIETE
+  TITRE_JUSTIFICATIF
+  DOCUMENT_CONTRACTUEL
+  OBJET_MATERIEL
+  GARANTIE_TIERS
+  AUTRE
+}
+
+enum GuaranteeStatus {
+  A_VERIFIER
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  CONSERVEE
+  RESTITUEE
+  EN_LITIGE
+}
+
+enum SignatureStatus {
+  BROUILLON
+  A_SIGNER
+  SIGNE
+  ANNULE
+}
+
+enum TransactionType {
+  APPORT_CAPITAL
+  RETRAIT_CAPITAL
+  DECAISSEMENT
+  REMBOURSEMENT
+  VERSEMENT_AGENT
+  TRANSFERT
+  CORRECTION
+}
+
+enum LedgerAccountCode {
+  CAPITAL
+  CAISSE
+  ORANGE_MONEY
+  CAISSE_AGENT
+  CREANCES_CAPITAL
+  PRODUITS_INTERETS
+  PRODUITS_PENALITES
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
+enum ReceiptType {
+  DECAISSEMENT
+  REMBOURSEMENT
+  DEPOT_GARANTIE
+  RESTITUTION_GARANTIE
+}
+
+enum ConversationStatus {
+  NOUVEAU
+  EN_COURS
+  ATTENTE_CLIENT
+  TRANSMIS_ADMINISTRATION
+  RESOLU
+  CLOTURE
+}
+
+enum ConversationCategory {
+  INFORMATIONS_GENERALES
+  DEMANDE_DE_PRET
+  DECAISSEMENT
+  REMBOURSEMENT
+  PAIEMENT_NON_RECONNU
+  INTERETS
+  PENALITES
+  GARANTIES
+  REFUS_DE_PRET
+  CONNEXION
+  PROBLEME_TECHNIQUE
+  AUTRE
+}
+
+enum ComplaintCategory {
+  PAIEMENT
+  MONTANT
+  INTERET
+  PENALITE
+  DECISION
+  GARANTIE
+  DECAISSEMENT
+  OPERATION
+}
+
+enum ComplaintStatus {
+  OUVERTE
+  EN_TRAITEMENT
+  ATTENTE_CLIENT
+  RESOLUE
+  REJETEE
+}
+
+enum PublicationType {
+  ANNONCE
+  OFFRE
+  CONSEIL
+  INFORMATION
+  CAMPAGNE
+  NOUVEAUTE
+  TUTORIEL
+  MAINTENANCE
+}
+
+enum PublicationStatus {
+  BROUILLON
+  PROGRAMMEE
+  PUBLIEE
+  DESACTIVEE
+  ARCHIVEE
+}
+
+enum AudienceGroup {
+  TOUS
+  NOUVEAUX_CLIENTS
+  PRET_ACTIF
+  CLIENTS_FIDELES
+}
+
+enum ApprovalStatus {
+  EN_ATTENTE
+  APPROUVEE
+  REJETEE
+  EXPIREE
+}
+
+// ───────────────────────── Comptes et accès ─────────────────────────
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  lastName        String
+  firstName       String
+  phone           String     @unique
+  email           String?    @unique
+  emailVerifiedAt DateTime?
+  city            String
+  district        String
+  passwordHash    String
+  totpSecretEnc   String?
+  totpEnabledAt   DateTime?
+  /// Dernier intervalle accepté : un code ne sert qu'une fois.
+  totpLastStep    Int?
+  status          UserStatus @default(ACTIF)
+  termsAcceptedAt DateTime
+  isDemo          Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  roles                 UserRole[]
+  sessions              Session[]
+  logins                LoginHistory[]
+  otps                  OtpCode[]
+  recoveryCodes         RecoveryCode[]
+  borrower              Borrower?
+  referrer              Referrer?
+  notifications         Notification[]
+  tutorialProgress      TutorialProgress[]
+  auditLogs             AuditLog[]
+  uploadedFiles         StoredFile[]
+  messages              Message[]
+  assignments           ConversationAssignment[]
+  assignedDisbursements Disbursement[]
+  assignedAppointments  CashAppointment[]
+  handledComplaints     Complaint[]
+  publicationViews      PublicationView[]
+  approvalsRequested    ApprovalRequest[]          @relation("demandeur")
+  approvalsDecided      ApprovalRequest[]          @relation("decideur")
+  transactionsCreated   FinancialTransaction[]
+  cashEntries           LedgerEntry[]
+  statusChanges         ApplicationStatusHistory[]
+  publications          Publication[]
+  complaintEvents       ComplaintEvent[]
+
+  @@index([status])
+  @@index([lastName, firstName])
+}
+
+model Role {
+  code        RoleCode         @id
+  label       String
+  description String
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  code  String           @id
+  label String
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleCode       RoleCode
+  permissionCode String
+  role           Role       @relation(fields: [roleCode], references: [code], onDelete: Cascade)
+  permission     Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleCode, permissionCode])
+}
+
+model UserRole {
+  userId    String   @db.Uuid
+  roleCode  RoleCode
+  grantedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role      Role     @relation(fields: [roleCode], references: [code], onDelete: Restrict)
+
+  @@id([userId, roleCode])
+  @@index([roleCode])
+}
+
+/// Seule l'empreinte du jeton est conservée.
+model Session {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tokenHash      String    @unique
+  userId         String    @db.Uuid
+  createdAt      DateTime  @default(now())
+  lastActivityAt DateTime  @default(now())
+  mfaVerifiedAt  DateTime?
+  revokedAt      DateTime?
+  revokedReason  String?
+  ipAddress      String?
+  userAgent      String?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+}
+
+model LoginHistory {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String?  @db.Uuid
+  phone     String
+  success   Boolean
+  reason    String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([phone, createdAt])
+  @@index([ipAddress, createdAt])
+}
+
+model OtpCode {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  userId     String     @db.Uuid
+  purpose    OtpPurpose
+  /// Élément précis protégé par le code : dossier, remise ou adresse.
+  reference  String
+  codeHash   String
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+}
+
+/// Codes de secours du second facteur, à usage unique.
+model RecoveryCode {
+  id       String    @id @default(uuid(7)) @db.Uuid
+  userId   String    @db.Uuid
+  codeHash String
+  usedAt   DateTime?
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+}
+
+// ───────────────────────── Emprunteurs et fichiers ─────────────────────────
+
+model Borrower {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @unique @db.Uuid
+  reference     String   @unique
+  profession    String?
+  employer      String?
+  monthlyIncome Decimal? @db.Decimal(18, 2)
+  address       String?
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  documents        IdentityDocument[]
+  applications     LoanApplication[]
+  loans            Loan[]
+  guarantees       Guarantee[]
+  scores           LoyaltyScore[]
+  conversations    Conversation[]
+  complaints       Complaint[]
+  paymentMethods   PaymentMethod[]
+  referralUses     ReferralOtp[]
+  referralAttempts ReferralAttempt[]
+}
+
+/// Fichier privé, chiffré sur disque. Jamais de lien public.
+model StoredFile {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  ownerId      String   @db.Uuid
+  storageKey   String   @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+  createdAt    DateTime @default(now())
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  identityDocuments  IdentityDocument[]
+  paymentProofs      PaymentProof[]
+  guaranteeDocuments GuaranteeDocument[]
+  messageAttachments MessageAttachment[]
+  complaintFiles     ComplaintAttachment[]
+  receipts           Receipt[]
+  contracts          Contract[]
+  debtAcks           DebtAcknowledgment[]
+  disbursementProofs Disbursement[]
+  publicationMedia   Publication[]
+
+  @@index([ownerId])
+}
+
+model IdentityDocument {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  borrowerId   String         @db.Uuid
+  fileId       String         @db.Uuid
+  type         DocumentType
+  status       DocumentStatus @default(EN_ATTENTE)
+  reviewNote   String?
+  reviewedById String?        @db.Uuid
+  reviewedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  borrower     Borrower       @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  file         StoredFile     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([borrowerId, type])
+  @@index([status])
+}
+
+// ───────────────────────── Recommandation ─────────────────────────
+
+model Referrer {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  userId    String        @unique @db.Uuid
+  reference String        @unique
+  active    Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  otps      ReferralOtp[]
+}
+
+model ReferralOtp {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  referrerId       String            @db.Uuid
+  codeHash         String            @unique
+  expiresAt        DateTime
+  attempts         Int               @default(0)
+  usedAt           DateTime?
+  usedByBorrowerId String?           @db.Uuid
+  revokedAt        DateTime?
+  createdAt        DateTime          @default(now())
+  referrer         Referrer          @relation(fields: [referrerId], references: [id], onDelete: Restrict)
+  usedBy           Borrower?         @relation(fields: [usedByBorrowerId], references: [id], onDelete: Restrict)
+  applications     LoanApplication[]
+
+  @@index([referrerId, createdAt])
+}
+
+model ReferralAttempt {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  borrowerId String   @db.Uuid
+  success    Boolean
+  createdAt  DateTime @default(now())
+  borrower   Borrower @relation(fields: [borrowerId], references: [id], onDelete: Cascade)
+
+  @@index([borrowerId, createdAt])
+}
+
+// ───────────────────────── Règles financières (versionnées) ─────────────────────────
+
+model LoanTier {
+  id                         String   @id @default(uuid(7)) @db.Uuid
+  position                   Int      @unique
+  label                      String
+  minAmount                  Decimal  @db.Decimal(18, 2)
+  maxAmount                  Decimal? @db.Decimal(18, 2)
+  requiresReferral           Boolean  @default(false)
+  requiresGuarantee          Boolean  @default(false)
+  requiresDebtAcknowledgment Boolean  @default(false)
+  requiresSuperAdmin         Boolean  @default(false)
+  active                     Boolean  @default(true)
+}
+
+/// Une modification crée une nouvelle version ; l'ancienne reste consultable.
+model InterestRule {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  version        Int             @unique
+  mode           InterestMode
+  rate           Decimal         @db.Decimal(9, 6)
+  minMonths      Int
+  maxMonths      Int
+  minAmount      Decimal         @db.Decimal(18, 2)
+  maxAmount      Decimal         @db.Decimal(18, 2)
+  repaymentModes RepaymentMode[]
+  annualRateCap  Decimal?        @db.Decimal(9, 6)
+  active         Boolean         @default(false)
+  createdById    String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+  terms          LoanTerms[]
+}
+
+model PenaltyRule {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  version     Int         @unique
+  rate        Decimal     @db.Decimal(9, 6)
+  periodDays  Int         @default(7)
+  graceDays   Int
+  capRate     Decimal     @db.Decimal(9, 6)
+  active      Boolean     @default(false)
+  createdById String?     @db.Uuid
+  createdAt   DateTime    @default(now())
+  terms       LoanTerms[]
+}
+
+model DiscountRule {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  label           String
+  rate            Decimal    @db.Decimal(9, 6)
+  minScore        Int
+  minSettledLoans Int
+  active          Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  discounts       Discount[]
+}
+
+// ───────────────────────── Demandes et prêts ─────────────────────────
+
+model LoanApplication {
+  id                 String                     @id @default(uuid(7)) @db.Uuid
+  reference          String                     @unique
+  borrowerId         String                     @db.Uuid
+  status             ApplicationStatus          @default(BROUILLON)
+  currentStep        Int                        @default(1)
+  requestedAmount    Decimal?                   @db.Decimal(18, 2)
+  durationMonths     Int?
+  repaymentMode      RepaymentMode?
+  purpose            String?
+  repaymentCapacity  Decimal?                   @db.Decimal(18, 2)
+  answers            Json                       @default("{}")
+  referralOtpId      String?                    @db.Uuid
+  referralWaiverNote String?
+  decisionNote       String?
+  approvedAmount     Decimal?                   @db.Decimal(18, 2)
+  approvedMonths     Int?
+  /// Conditions de la tranche, figées à l'approbation.
+  conditions         Json?
+  submittedAt        DateTime?
+  decidedAt          DateTime?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  borrower           Borrower                   @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  referralOtp        ReferralOtp?               @relation(fields: [referralOtpId], references: [id], onDelete: Restrict)
+  history            ApplicationStatusHistory[]
+  loan               Loan?
+  guarantees         Guarantee[]
+
+  @@index([borrowerId, status])
+  @@index([status, submittedAt])
+}
+
+model ApplicationStatusHistory {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  applicationId String             @db.Uuid
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  note          String?
+  changedById   String?            @db.Uuid
+  createdAt     DateTime           @default(now())
+  application   LoanApplication    @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  changedBy     User?              @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+}
+
+model Loan {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  reference     String          @unique
+  borrowerId    String          @db.Uuid
+  applicationId String          @unique @db.Uuid
+  status        LoanStatus      @default(EN_PREPARATION)
+  principal     Decimal         @db.Decimal(18, 2)
+  disbursedAt   DateTime?
+  settledAt     DateTime?
+  createdAt     DateTime        @default(now())
+  borrower      Borrower        @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  application   LoanApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  terms         LoanTerms?
+  schedule      RepaymentSchedule[]
+  repayments    Repayment[]
+  disbursements Disbursement[]
+  appointments  CashAppointment[]
+  guarantees    Guarantee[]
+  contracts     Contract[]
+  debtAcks      DebtAcknowledgment[]
+  discounts     Discount[]
+  transactions  FinancialTransaction[]
+  complaints    Complaint[]
+
+  @@index([borrowerId, status])
+  @@index([status])
+}
+
+/// Conditions figées à la signature : jamais modifiées par un changement de réglage.
+model LoanTerms {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  loanId            String        @unique @db.Uuid
+  interestRuleId    String        @db.Uuid
+  penaltyRuleId     String        @db.Uuid
+  interestMode      InterestMode
+  interestRate      Decimal       @db.Decimal(9, 6)
+  durationMonths    Int
+  repaymentMode     RepaymentMode
+  totalInterest     Decimal       @db.Decimal(18, 2)
+  discountAmount    Decimal       @default(0) @db.Decimal(18, 2)
+  /// Part des intérêts offerte au client fidèle, figée le jour de l'accord.
+  discountRate      Decimal       @default(0) @db.Decimal(9, 6)
+  annualRate        Decimal       @db.Decimal(9, 6)
+  penaltyRate       Decimal       @db.Decimal(9, 6)
+  penaltyPeriodDays Int
+  penaltyGraceDays  Int
+  penaltyCapRate    Decimal       @db.Decimal(9, 6)
+  createdAt         DateTime      @default(now())
+  loan              Loan          @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  interestRule      InterestRule  @relation(fields: [interestRuleId], references: [id], onDelete: Restrict)
+  penaltyRule       PenaltyRule   @relation(fields: [penaltyRuleId], references: [id], onDelete: Restrict)
+}
+
+model RepaymentSchedule {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  loanId         String                @db.Uuid
+  number         Int
+  dueDate        DateTime              @db.Date
+  principalDue   Decimal               @db.Decimal(18, 2)
+  interestDue    Decimal               @db.Decimal(18, 2)
+  principalPaid  Decimal               @default(0) @db.Decimal(18, 2)
+  interestPaid   Decimal               @default(0) @db.Decimal(18, 2)
+  /// Intérêts d'un mois non entamé, annulés par un remboursement anticipé.
+  interestWaived Decimal               @default(0) @db.Decimal(18, 2)
+  penaltyPaid    Decimal               @default(0) @db.Decimal(18, 2)
+  status         InstallmentStatus     @default(A_VENIR)
+  loan           Loan                  @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  penaltyWaivers PenaltyWaiver[]
+  allocations    RepaymentAllocation[]
+
+  @@unique([loanId, number])
+  @@index([status, dueDate])
+}
+
+/// Exonération accordée. Les pénalités elles-mêmes sont calculées à partir des dates et des paiements.
+model PenaltyWaiver {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  scheduleId  String            @db.Uuid
+  amount      Decimal           @db.Decimal(18, 2)
+  reason      String
+  grantedById String            @db.Uuid
+  createdAt   DateTime          @default(now())
+  schedule    RepaymentSchedule @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+
+  @@index([scheduleId])
+}
+
+model Discount {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  loanId    String        @db.Uuid
+  ruleId    String?       @db.Uuid
+  amount    Decimal       @db.Decimal(18, 2)
+  reason    String
+  createdAt DateTime      @default(now())
+  loan      Loan          @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  rule      DiscountRule? @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+
+  @@index([loanId])
+}
+
+model Contract {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  reference   String          @unique
+  loanId      String          @db.Uuid
+  fileId      String?         @db.Uuid
+  status      SignatureStatus @default(BROUILLON)
+  /// Texte exact présenté au client (JSON) et son empreinte SHA-256.
+  content     String?
+  contentHash String?
+  signedAt    DateTime?
+  signedIp    String?
+  createdAt   DateTime        @default(now())
+  loan        Loan            @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  file        StoredFile?     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([loanId])
+}
+
+model DebtAcknowledgment {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  reference   String          @unique
+  loanId      String          @db.Uuid
+  fileId      String?         @db.Uuid
+  status      SignatureStatus @default(BROUILLON)
+  content     String?
+  contentHash String?
+  signedAt    DateTime?
+  signedIp    String?
+  createdAt   DateTime        @default(now())
+  loan        Loan            @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  file        StoredFile?     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([loanId])
+}
+
+// ───────────────────────── Argent ─────────────────────────
+
+/// Coordonnées Orange Money enregistrées par le client (numéro chiffré).
+model PaymentMethod {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  borrowerId    String         @db.Uuid
+  channel       PaymentChannel
+  holderName    String
+  numberEnc     String
+  numberLast    String
+  createdAt     DateTime       @default(now())
+  archivedAt    DateTime?
+  borrower      Borrower       @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  disbursements Disbursement[]
+
+  @@index([borrowerId])
+}
+
+model Disbursement {
+  id              String                 @id @default(uuid(7)) @db.Uuid
+  reference       String                 @unique
+  loanId          String                 @db.Uuid
+  channel         PaymentChannel
+  amount          Decimal                @db.Decimal(18, 2)
+  status          DisbursementStatus     @default(EN_ATTENTE)
+  paymentMethodId String?                @db.Uuid
+  city            String?
+  district        String?
+  contactPhone    String?
+  handoverNote    String?
+  agentId         String?                @db.Uuid
+  scheduledAt     DateTime?
+  completedAt     DateTime?
+  externalRef     String?
+  proofFileId     String?                @db.Uuid
+  createdAt       DateTime               @default(now())
+  loan            Loan                   @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  paymentMethod   PaymentMethod?         @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  agent           User?                  @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  proof           StoredFile?            @relation(fields: [proofFileId], references: [id], onDelete: Restrict)
+  transactions    FinancialTransaction[]
+
+  @@index([status])
+  @@index([agentId, status])
+  @@index([loanId])
+}
+
+model Repayment {
+  id             String                 @id @default(uuid(7)) @db.Uuid
+  reference      String                 @unique
+  loanId         String                 @db.Uuid
+  channel        PaymentChannel
+  amount         Decimal                @db.Decimal(18, 2)
+  status         RepaymentStatus        @default(EN_ATTENTE)
+  /// Montant annoncé par le client ; `amount` devient le montant réellement reçu à la confirmation.
+  declaredAmount Decimal?               @db.Decimal(18, 2)
+  senderName     String?
+  senderPhone    String?
+  externalRef    String?
+  paidAt         DateTime?
+  reviewNote     String?
+  confirmedAt    DateTime?
+  createdAt      DateTime               @default(now())
+  loan           Loan                   @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  proofs         PaymentProof[]
+  allocations    RepaymentAllocation[]
+  appointment    CashAppointment?
+  transactions   FinancialTransaction[]
+
+  @@index([loanId, status])
+  @@index([status, createdAt])
+  @@index([externalRef])
+}
+
+model PaymentProof {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  repaymentId String     @db.Uuid
+  fileId      String     @db.Uuid
+  createdAt   DateTime   @default(now())
+  repayment   Repayment  @relation(fields: [repaymentId], references: [id], onDelete: Restrict)
+  file        StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([repaymentId])
+}
+
+model RepaymentAllocation {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  repaymentId String            @db.Uuid
+  scheduleId  String            @db.Uuid
+  interest    Decimal           @db.Decimal(18, 2)
+  principal   Decimal           @db.Decimal(18, 2)
+  penalty     Decimal           @db.Decimal(18, 2)
+  repayment   Repayment         @relation(fields: [repaymentId], references: [id], onDelete: Restrict)
+  schedule    RepaymentSchedule @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+
+  @@unique([repaymentId, scheduleId])
+}
+
+model CashAppointment {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  loanId         String            @db.Uuid
+  repaymentId    String?           @unique @db.Uuid
+  agentId        String?           @db.Uuid
+  city           String
+  district       String
+  preferredSlot  String
+  expectedAmount Decimal           @db.Decimal(18, 2)
+  status         AppointmentStatus @default(DEMANDE)
+  scheduledAt    DateTime?
+  createdAt      DateTime          @default(now())
+  loan           Loan              @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  repayment      Repayment?        @relation(fields: [repaymentId], references: [id], onDelete: Restrict)
+  agent          User?             @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  @@index([agentId, status])
+}
+
+/// En-tête d'une opération. Ajout seul : une erreur se corrige par une opération inverse.
+model FinancialTransaction {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  reference      String                @unique
+  type           TransactionType
+  label          String
+  loanId         String?               @db.Uuid
+  disbursementId String?               @db.Uuid
+  repaymentId    String?               @db.Uuid
+  reversesId     String?               @unique @db.Uuid
+  createdById    String?               @db.Uuid
+  occurredAt     DateTime
+  createdAt      DateTime              @default(now())
+  loan           Loan?                 @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  disbursement   Disbursement?         @relation(fields: [disbursementId], references: [id], onDelete: Restrict)
+  repayment      Repayment?            @relation(fields: [repaymentId], references: [id], onDelete: Restrict)
+  reverses       FinancialTransaction? @relation("correction", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy     FinancialTransaction? @relation("correction")
+  createdBy      User?                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  entries        LedgerEntry[]
+  receipts       Receipt[]
+
+  @@index([loanId, occurredAt])
+  @@index([type, occurredAt])
+}
+
+model LedgerAccount {
+  code    LedgerAccountCode @id
+  label   String
+  normal  EntryDirection
+  entries LedgerEntry[]
+}
+
+model LedgerEntry {
+  id            String               @id @default(uuid(7)) @db.Uuid
+  transactionId String               @db.Uuid
+  accountCode   LedgerAccountCode
+  /// Agent qui détient les espèces, pour le compte CAISSE_AGENT.
+  agentId       String?              @db.Uuid
+  direction     EntryDirection
+  amount        Decimal              @db.Decimal(18, 2)
+  transaction   FinancialTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  account       LedgerAccount        @relation(fields: [accountCode], references: [code], onDelete: Restrict)
+  agent         User?                @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  @@index([accountCode, agentId])
+  @@index([transactionId])
+}
+
+model Receipt {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  reference     String                @unique
+  type          ReceiptType
+  transactionId String?               @db.Uuid
+  guaranteeId   String?               @db.Uuid
+  fileId        String?               @db.Uuid
+  createdAt     DateTime              @default(now())
+  transaction   FinancialTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  guarantee     Guarantee?            @relation(fields: [guaranteeId], references: [id], onDelete: Restrict)
+  file          StoredFile?           @relation(fields: [fileId], references: [id], onDelete: Restrict)
+}
+
+// ───────────────────────── Garanties ─────────────────────────
+
+model Guarantee {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  reference      String              @unique
+  borrowerId     String              @db.Uuid
+  applicationId  String?             @db.Uuid
+  loanId         String?             @db.Uuid
+  type           GuaranteeType
+  ownerName      String
+  description    String
+  declaredValue  Decimal             @db.Decimal(18, 2)
+  estimatedValue Decimal?            @db.Decimal(18, 2)
+  status         GuaranteeStatus     @default(A_VERIFIER)
+  depositedAt    DateTime?
+  returnedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  borrower       Borrower            @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  application    LoanApplication?    @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  loan           Loan?               @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  documents      GuaranteeDocument[]
+  receipts       Receipt[]
+
+  @@index([borrowerId])
+  @@index([status])
+}
+
+model GuaranteeDocument {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  guaranteeId String     @db.Uuid
+  fileId      String     @db.Uuid
+  isPhoto     Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  guarantee   Guarantee  @relation(fields: [guaranteeId], references: [id], onDelete: Restrict)
+  file        StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([guaranteeId])
+}
+
+// ───────────────────────── Relation client ─────────────────────────
+
+model LoyaltyScore {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  borrowerId  String   @db.Uuid
+  score       Int
+  punctuality Int
+  settled     Int
+  seniority   Int
+  noIncident  Int
+  fileQuality Int
+  createdAt   DateTime @default(now())
+  borrower    Borrower @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+
+  @@index([borrowerId, createdAt])
+}
+
+model Conversation {
+  id              String                   @id @default(uuid(7)) @db.Uuid
+  reference       String                   @unique
+  borrowerId      String                   @db.Uuid
+  category        ConversationCategory
+  subject         String
+  status          ConversationStatus       @default(NOUVEAU)
+  /// Depuis quand le client attend une réponse ; vide quand l'équipe a répondu.
+  waitingSince    DateTime?
+  firstResponseAt DateTime?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  closedAt        DateTime?
+  borrower        Borrower                 @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  messages        Message[]
+  assignments     ConversationAssignment[]
+
+  @@index([borrowerId, updatedAt])
+  @@index([status, updatedAt])
+  @@index([waitingSince])
+}
+
+model ConversationAssignment {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  conversationId String       @db.Uuid
+  agentId        String       @db.Uuid
+  assignedAt     DateTime     @default(now())
+  endedAt        DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  agent          User         @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  @@index([agentId, endedAt])
+  @@index([conversationId])
+}
+
+model Message {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  conversationId String              @db.Uuid
+  authorId       String              @db.Uuid
+  body           String
+  isInternalNote Boolean             @default(false)
+  readAt         DateTime?
+  createdAt      DateTime            @default(now())
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  author         User                @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  attachments    MessageAttachment[]
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageAttachment {
+  messageId String     @db.Uuid
+  fileId    String     @db.Uuid
+  message   Message    @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@id([messageId, fileId])
+}
+
+model Complaint {
+  id          String                @id @default(uuid(7)) @db.Uuid
+  reference   String                @unique
+  borrowerId  String                @db.Uuid
+  loanId      String?               @db.Uuid
+  category    ComplaintCategory
+  description String
+  status      ComplaintStatus       @default(OUVERTE)
+  handlerId   String?               @db.Uuid
+  response    String?
+  respondedAt DateTime?
+  createdAt   DateTime              @default(now())
+  borrower    Borrower              @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+  loan        Loan?                 @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  handler     User?                 @relation(fields: [handlerId], references: [id], onDelete: Restrict)
+  attachments ComplaintAttachment[]
+  events      ComplaintEvent[]
+
+  @@index([borrowerId])
+  @@index([status, createdAt])
+}
+
+/// Suivi daté d'une réclamation, visible par le client. Ajout seul.
+model ComplaintEvent {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  complaintId String          @db.Uuid
+  authorId    String          @db.Uuid
+  status      ComplaintStatus
+  note        String?
+  createdAt   DateTime        @default(now())
+  complaint   Complaint       @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  author      User            @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt])
+}
+
+model ComplaintAttachment {
+  complaintId String     @db.Uuid
+  fileId      String     @db.Uuid
+  complaint   Complaint  @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  file        StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@id([complaintId, fileId])
+}
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  body      String
+  href      String?
+  /// Empêche d'envoyer deux fois le même rappel.
+  key       String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, readAt, createdAt])
+}
+
+// ───────────────────────── Contenus ─────────────────────────
+
+model Publication {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  type        PublicationType
+  title       String
+  body        String
+  mediaFileId String?           @db.Uuid
+  mediaAlt    String?
+  banner      Boolean           @default(false)
+  ctaLabel    String?
+  ctaHref     String?
+  audience    AudienceGroup     @default(TOUS)
+  status      PublicationStatus @default(BROUILLON)
+  pinned      Boolean           @default(false)
+  publishAt   DateTime?
+  authorId    String?           @db.Uuid
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  media       StoredFile?       @relation(fields: [mediaFileId], references: [id], onDelete: Restrict)
+  author      User?             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  views       PublicationView[]
+
+  @@index([status, pinned, publishAt])
+}
+
+model PublicationView {
+  publicationId String      @db.Uuid
+  userId        String      @db.Uuid
+  viewedAt      DateTime    @default(now())
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([publicationId, userId])
+}
+
+/// Les textes et captures sont dans `src/modules/contenus`. La base ne conserve que la progression.
+model Tutorial {
+  id       String             @id @default(uuid(7)) @db.Uuid
+  slug     String             @unique
+  position Int
+  title    String
+  summary  String
+  steps    Json               @default("[]")
+  active   Boolean            @default(false)
+  progress TutorialProgress[]
+}
+
+model TutorialProgress {
+  userId      String    @db.Uuid
+  tutorialId  String    @db.Uuid
+  currentStep Int       @default(0)
+  /// Vide si la personne a choisi « Plus tard » sans ouvrir le tutoriel.
+  startedAt   DateTime?
+  completedAt DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorial    Tutorial  @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+
+  @@id([userId, tutorialId])
+}
+
+/// Compteurs quotidiens anonymes, pour les rapports d'utilisation.
+model UsageCounter {
+  day   DateTime @db.Date
+  kind  String
+  count Int      @default(0)
+
+  @@id([day, kind])
+}
+
+// ───────────────────────── Contrôle ─────────────────────────
+
+model ApprovalRequest {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  action        String
+  payload       Json
+  reason        String
+  status        ApprovalStatus @default(EN_ATTENTE)
+  requestedById String         @db.Uuid
+  decidedById   String?        @db.Uuid
+  decisionNote  String?
+  decidedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  requestedBy   User           @relation("demandeur", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy     User?          @relation("decideur", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String?
+  entityId   String?
+  details    Json     @default("{}")
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  label       String
+  updatedAt   DateTime @updatedAt
+  updatedById String?  @db.Uuid
+}

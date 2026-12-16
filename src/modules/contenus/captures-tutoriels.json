@@ -1,0 +1,444 @@
+{
+ "bienvenue": [
+  {
+   "fichier": "/tutoriels/bienvenue-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 3.1,
+   "y": 31,
+   "l": 93.8,
+   "h": 34.6
+  },
+  {
+   "fichier": "/tutoriels/bienvenue-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 3.1,
+   "y": 20.1,
+   "l": 93.8,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/bienvenue-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 57.9,
+   "y": 0.6,
+   "l": 14.4,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/bienvenue-4.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 79,
+   "y": 90.3,
+   "l": 21,
+   "h": 9.7
+  }
+ ],
+ "creer-son-compte": [
+  {
+   "fichier": "/tutoriels/creer-son-compte-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 4.1,
+   "y": 46,
+   "l": 91.8,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/creer-son-compte-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 4.1,
+   "y": 46,
+   "l": 91.8,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/creer-son-compte-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 4.1,
+   "y": 46,
+   "l": 91.8,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/creer-son-compte-4.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 4.1,
+   "y": 88,
+   "l": 91.8,
+   "h": 8
+  }
+ ],
+ "se-connecter": [
+  {
+   "fichier": "/tutoriels/se-connecter-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 4.1,
+   "y": 33.7,
+   "l": 91.8,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/se-connecter-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 4.1,
+   "y": 57.7,
+   "l": 91.8,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/se-connecter-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 4.1,
+   "y": 66.9,
+   "l": 44.6,
+   "h": 7.1
+  }
+ ],
+ "faire-une-demande-de-pret": [
+  {
+   "fichier": "/tutoriels/faire-une-demande-de-pret-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 46,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/faire-une-demande-de-pret-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 3.1,
+   "y": 12.7,
+   "l": 93.8,
+   "h": 4
+  },
+  {
+   "fichier": "/tutoriels/faire-une-demande-de-pret-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 67.3,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/faire-une-demande-de-pret-4.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 47.6,
+   "l": 83.1,
+   "h": 8
+  }
+ ],
+ "utiliser-le-simulateur": [
+  {
+   "fichier": "/tutoriels/utiliser-le-simulateur-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 38,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/utiliser-le-simulateur-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 46,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/utiliser-le-simulateur-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 12.6,
+   "y": 47.6,
+   "l": 74.9,
+   "h": 4.9
+  }
+ ],
+ "envoyer-ses-documents": [
+  {
+   "fichier": "/tutoriels/envoyer-ses-documents-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 44.3,
+   "l": 83.1,
+   "h": 9.1
+  },
+  {
+   "fichier": "/tutoriels/envoyer-ses-documents-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 46,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/envoyer-ses-documents-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 59.7,
+   "y": 33.4,
+   "l": 31.8,
+   "h": 5.1
+  }
+ ],
+ "consulter-son-pret": [
+  {
+   "fichier": "/tutoriels/consulter-son-pret-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 73.3,
+   "l": 83.1,
+   "h": 8.3
+  },
+  {
+   "fichier": "/tutoriels/consulter-son-pret-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 41.4,
+   "l": 83.1,
+   "h": 6.9
+  },
+  {
+   "fichier": "/tutoriels/consulter-son-pret-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 43.6,
+   "l": 83.1,
+   "h": 12.7
+  }
+ ],
+ "recevoir-son-argent": [
+  {
+   "fichier": "/tutoriels/recevoir-son-argent-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 3.1,
+   "y": 31,
+   "l": 93.8,
+   "h": 37.9
+  },
+  {
+   "fichier": "/tutoriels/recevoir-son-argent-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 46,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/recevoir-son-argent-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 45.4,
+   "l": 83.1,
+   "h": 9.1
+  }
+ ],
+ "effectuer-un-remboursement": [
+  {
+   "fichier": "/tutoriels/effectuer-un-remboursement-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 46.9,
+   "l": 83.1,
+   "h": 6.3
+  },
+  {
+   "fichier": "/tutoriels/effectuer-un-remboursement-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 12.8,
+   "y": 46.3,
+   "l": 74.4,
+   "h": 7.4
+  },
+  {
+   "fichier": "/tutoriels/effectuer-un-remboursement-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 12.8,
+   "y": 46,
+   "l": 74.4,
+   "h": 7.9
+  },
+  {
+   "fichier": "/tutoriels/effectuer-un-remboursement-4.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 12.8,
+   "y": 45.7,
+   "l": 74.4,
+   "h": 8.6
+  }
+ ],
+ "envoyer-une-preuve-de-paiement": [
+  {
+   "fichier": "/tutoriels/envoyer-une-preuve-de-paiement-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 12.8,
+   "y": 46,
+   "l": 74.4,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/envoyer-une-preuve-de-paiement-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 12.8,
+   "y": 45.4,
+   "l": 74.4,
+   "h": 9.1
+  },
+  {
+   "fichier": "/tutoriels/envoyer-une-preuve-de-paiement-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 12.8,
+   "y": 46,
+   "l": 74.4,
+   "h": 8
+  }
+ ],
+ "consulter-ses-garanties": [
+  {
+   "fichier": "/tutoriels/consulter-ses-garanties-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 33.4,
+   "l": 72.3,
+   "h": 5.1
+  },
+  {
+   "fichier": "/tutoriels/consulter-ses-garanties-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 39.1,
+   "l": 32.8,
+   "h": 5.1
+  }
+ ],
+ "telecharger-un-recu": [
+  {
+   "fichier": "/tutoriels/telecharger-un-recu-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 21,
+   "y": 48,
+   "l": 10.9,
+   "h": 3.9
+  },
+  {
+   "fichier": "/tutoriels/telecharger-un-recu-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 32,
+   "y": 4,
+   "l": 56.2,
+   "h": 8.3
+  }
+ ],
+ "utiliser-la-messagerie": [
+  {
+   "fichier": "/tutoriels/utiliser-la-messagerie-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 3.1,
+   "y": 33.9,
+   "l": 56.8,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/utiliser-la-messagerie-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 46,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/utiliser-la-messagerie-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 7.4,
+   "y": 59,
+   "l": 85.1,
+   "h": 14.6
+  },
+  {
+   "fichier": "/tutoriels/utiliser-la-messagerie-4.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 7.4,
+   "y": 74.1,
+   "l": 28.2,
+   "h": 8
+  }
+ ],
+ "deposer-une-reclamation": [
+  {
+   "fichier": "/tutoriels/deposer-une-reclamation-1.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 3.1,
+   "y": 32.4,
+   "l": 62.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/deposer-une-reclamation-2.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 46,
+   "l": 83.1,
+   "h": 8
+  },
+  {
+   "fichier": "/tutoriels/deposer-une-reclamation-3.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 8.5,
+   "y": 41,
+   "l": 83.1,
+   "h": 18
+  },
+  {
+   "fichier": "/tutoriels/deposer-une-reclamation-4.webp",
+   "largeur": 780,
+   "hauteur": 1400,
+   "x": 3.1,
+   "y": 43.3,
+   "l": 93.8,
+   "h": 36
+  }
+ ]
+}
