@@ -61,7 +61,7 @@ async function reglages() {
 const ilYA = (jours: number) => new Date(jour(new Date()).getTime() - jours * 86_400_000 + 10 * 3_600_000);
 /** Mot de passe choisi sur un hébergeur (DEMO_MOT_DE_PASSE), sinon tiré au hasard et écrit dans COMPTES_DEMO.txt. */
 const CHOISI = process.env.DEMO_MOT_DE_PASSE;
-if (CHOISI && !REGLES_MOT_DE_PASSE.every((r) => r.ok(CHOISI))) throw new Error("DEMO_MOT_DE_PASSE : 8 caractères au moins, avec une majuscule, une minuscule et un chiffre.");
+if (CHOISI && CHOISI.length < 24 && !REGLES_MOT_DE_PASSE.every((r) => r.ok(CHOISI))) throw new Error("DEMO_MOT_DE_PASSE : 8 caractères au moins, avec une majuscule, une minuscule et un chiffre, ou 24 caractères aléatoires.");
 const motDePasseDemo = () => CHOISI ?? `Demo${randomInt(100000, 999999)}`;
 
 async function personne(p: { nom: string; prenom: string; phone: string; role: RoleCode; mdp: string; ville?: string; quartier?: string; metier?: string; revenu?: number; depuis?: number }) {
