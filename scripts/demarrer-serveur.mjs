@@ -13,6 +13,11 @@ import pg from "pg";
 if (!process.env.ENCRYPTION_KEY && (process.env.CLE_SECRETE?.length ?? 0) >= 32)
   process.env.ENCRYPTION_KEY = createHash("sha256").update(`pret:cle:v1:${process.env.CLE_SECRETE}`).digest("hex");
 
+// Adresse collée avec des espaces, des guillemets ou la commande psql ; chez Neon, l'accès direct est nécessaire aux migrations.
+const adresse = process.env.DATABASE_URL?.match(/postgres(?:ql)?:\/\/[^\s'"]+/)?.[0];
+if (process.env.DATABASE_URL && !adresse) { console.error("DATABASE_URL doit commencer par postgresql://"); process.exit(1); }
+if (adresse) process.env.DATABASE_URL = adresse.replace(/-pooler(?=\.[^/@]*neon\.tech)/, "");
+
 const manque = ["DATABASE_URL", "ENCRYPTION_KEY", "APP_URL", "STORAGE_DIR"].filter((v) => !process.env[v]);
 if (manque.length) { console.error(`Variables à renseigner : ${manque.join(", ")} (ENCRYPTION_KEY peut être remplacée par CLE_SECRETE, 32 caractères aléatoires au moins)`); process.exit(1); }
 if (!/^[0-9a-f]{64}$/i.test(process.env.ENCRYPTION_KEY)) { console.error("ENCRYPTION_KEY doit contenir 64 caractères hexadécimaux."); process.exit(1); }
