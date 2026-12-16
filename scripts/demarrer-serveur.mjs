@@ -22,7 +22,7 @@ lancer("mise à jour de la base", "node_modules/prisma/build/index.js", "migrate
 let demo = false;
 if (process.env.DEMO === "oui") {
   if (!process.env.DEMO_MOT_DE_PASSE) { console.error("DEMO=oui demande DEMO_MOT_DE_PASSE."); process.exit(1); }
-  const c = new pg.Client({ connectionString: process.env.DATABASE_URL.replace(/\?.*/, "") });
+  const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await c.connect();
   demo = (await c.query(`SELECT count(*)::int n FROM "User"`)).rows[0].n === 0;
   await c.end();
