@@ -9,6 +9,7 @@ import { calculerEcheancier, jour } from "@/finance";
 import { db } from "@/lib/db";
 import { hacher } from "@/modules/auth/mot-de-passe";
 import { PERMISSIONS, ROLES } from "@/modules/auth/permissions";
+import { REGLES_MOT_DE_PASSE } from "@/modules/auth/regles-mot-de-passe";
 import { PARAMETRES } from "@/modules/parametres/parametres";
 import { enregistrerOperation, nouvelleReference } from "@/modules/comptabilite/grand-livre";
 import { TUTORIELS } from "@/modules/contenus/tutoriels";
@@ -58,7 +59,10 @@ async function reglages() {
 // ───────────────────────── Données fictives ─────────────────────────
 
 const ilYA = (jours: number) => new Date(jour(new Date()).getTime() - jours * 86_400_000 + 10 * 3_600_000);
-const motDePasseDemo = () => `Demo${randomInt(100000, 999999)}`;
+/** Mot de passe choisi sur un hébergeur (DEMO_MOT_DE_PASSE), sinon tiré au hasard et écrit dans COMPTES_DEMO.txt. */
+const CHOISI = process.env.DEMO_MOT_DE_PASSE;
+if (CHOISI && !REGLES_MOT_DE_PASSE.every((r) => r.ok(CHOISI))) throw new Error("DEMO_MOT_DE_PASSE : 8 caractères au moins, avec une majuscule, une minuscule et un chiffre.");
+const motDePasseDemo = () => CHOISI ?? `Demo${randomInt(100000, 999999)}`;
 
 async function personne(p: { nom: string; prenom: string; phone: string; role: RoleCode; mdp: string; ville?: string; quartier?: string; metier?: string; revenu?: number; depuis?: number }) {
   const createdAt = ilYA(p.depuis ?? 200);
@@ -177,7 +181,7 @@ async function demonstration() {
       { type: "TUTORIEL", title: "Les étapes pour obtenir votre premier prêt", body: "Compte, identité, demande, étude du dossier : chaque demande est examinée par une personne avant toute décision.", ctaLabel: "Voir le centre d'aide", ctaHref: "/client/aide" },
     ].map((p, i) => ({ ...p, type: p.type as "OFFRE", status: "PUBLIEE" as const, publishAt: ilYA(3 + i * 6), createdAt: ilYA(3 + i * 6), authorId: chefId })),
   });
-  writeFileSync(process.env.FICHIER_COMPTES ?? "COMPTES_DEMO.txt", `COMPTES DE DÉMONSTRATION — données fictives, ce poste uniquement\nAdresse : http://localhost:3000/connexion\n\n${comptes.map((c) => `${c.titre.padEnd(30)} ${c.phone}   ${c.clair}`).join("\n")}\n`);
+  if (!CHOISI) writeFileSync(process.env.FICHIER_COMPTES ?? "COMPTES_DEMO.txt", `COMPTES DE DÉMONSTRATION — données fictives, ce poste uniquement\nAdresse : http://localhost:3000/connexion\n\n${comptes.map((c) => `${c.titre.padEnd(30)} ${c.phone}   ${c.clair}`).join("\n")}\n`);
 }
 
 await reglages();
