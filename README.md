@@ -46,6 +46,14 @@ Pour découvrir l'application avec des données fictives, remplacez `db:seed` et
 
 Sous Windows PowerShell, écrivez `npm.cmd` si `npm` est bloqué.
 
+## Héberger
+
+L'hébergeur doit fournir Node.js, PostgreSQL et HTTPS. Compilation : `npm run build`. Démarrage : `npm run start:serveur`, qui met la base à jour, pose les réglages initiaux et écoute sur le port `PORT` (3000 par défaut).
+
+Renseignez les variables de `.env.example` chez l'hébergeur, avec l'adresse `https://` dans `APP_URL`. `STORAGE_DIR` doit se trouver sur un disque permanent, sinon les documents disparaissent au déploiement suivant.
+
+Pour une démonstration, ajoutez `DEMO=oui` et `DEMO_MOT_DE_PASSE` : des données fictives sont créées si la base est vide. Les comptes vont de `690000001` (super administrateur) à `690000013` (client). N'utilisez pas ce mode avec de vrais clients.
+
 ## Régler Brevo
 
 1. Valider une adresse d'expéditeur chez Brevo, de préférence sur votre propre domaine.

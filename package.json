@@ -1,12 +1,13 @@
 {
   "name": "obtenez-facilement-votre-pret",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3000",
     "build": "prisma generate && next build",
     "start": "next start -H 127.0.0.1 -p 3000",
+    "start:serveur": "node scripts/demarrer-serveur.mjs",
     "typecheck": "tsc --noEmit",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
@@ -28,9 +29,12 @@
     "lucide-react": "^1.92.0",
     "next": "^16.5.2",
     "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
+    "prisma": "^7.10.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
     "write-excel-file": "4.1.1",
     "zod": "^4.6.7"
   },
@@ -42,10 +46,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "pg": "^8.23.1",
-    "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.16",
     "typescript": "5.9"
   },
   "overrides": {
