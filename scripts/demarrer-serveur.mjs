@@ -5,11 +5,16 @@
  */
 import "dotenv/config";
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import pg from "pg";
 
+// CLE_SECRETE : valeur aléatoire générée par l'hébergeur. ENCRYPTION_KEY en est tirée, toujours de la même façon.
+if (!process.env.ENCRYPTION_KEY && (process.env.CLE_SECRETE?.length ?? 0) >= 32)
+  process.env.ENCRYPTION_KEY = createHash("sha256").update(`pret:cle:v1:${process.env.CLE_SECRETE}`).digest("hex");
+
 const manque = ["DATABASE_URL", "ENCRYPTION_KEY", "APP_URL", "STORAGE_DIR"].filter((v) => !process.env[v]);
-if (manque.length) { console.error(`Variables à renseigner : ${manque.join(", ")}`); process.exit(1); }
+if (manque.length) { console.error(`Variables à renseigner : ${manque.join(", ")} (ENCRYPTION_KEY peut être remplacée par CLE_SECRETE, 32 caractères aléatoires au moins)`); process.exit(1); }
 if (!/^[0-9a-f]{64}$/i.test(process.env.ENCRYPTION_KEY)) { console.error("ENCRYPTION_KEY doit contenir 64 caractères hexadécimaux."); process.exit(1); }
 mkdirSync(process.env.STORAGE_DIR, { recursive: true });
 

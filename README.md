@@ -52,6 +52,8 @@ L'hébergeur doit fournir Node.js, PostgreSQL et HTTPS. Compilation : `npm run b
 
 Renseignez les variables de `.env.example` chez l'hébergeur, avec l'adresse `https://` dans `APP_URL`. `STORAGE_DIR` doit se trouver sur un disque permanent, sinon les documents disparaissent au déploiement suivant.
 
+Si l'hébergeur sait générer des secrets, créez `CLE_SECRETE` (32 caractères aléatoires au moins) au lieu de `ENCRYPTION_KEY` : la clé en est tirée au démarrage. Gardez-en une copie et ne la changez plus ensuite.
+
 Pour une démonstration, ajoutez `DEMO=oui` et `DEMO_MOT_DE_PASSE` : des données fictives sont créées si la base est vide. Les comptes vont de `690000001` (super administrateur) à `690000013` (client). N'utilisez pas ce mode avec de vrais clients.
 
 ## Régler Brevo
