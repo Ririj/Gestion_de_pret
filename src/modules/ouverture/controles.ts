@@ -33,7 +33,8 @@ export async function controlerOuverture(env: Record<string, string | undefined>
 
   exiger("Adresse publique", /^https:\/\/[^/]+$/.test(env.APP_URL ?? ""), env.APP_URL ?? "", "APP_URL doit être une adresse https://, sans barre finale.");
   exiger("Clé de chiffrement", /^[0-9a-f]{64}$/i.test(env.ENCRYPTION_KEY ?? "") && !/^(.)\1+$/.test(env.ENCRYPTION_KEY ?? ""), "Présente. Gardez-en une copie hors du serveur.", "ENCRYPTION_KEY doit contenir 64 caractères hexadécimaux tirés au hasard.");
-  exiger("Dossier des documents", !!env.STORAGE_DIR && existsSync(env.STORAGE_DIR), env.STORAGE_DIR ?? "", "STORAGE_DIR est absent ou n'existe pas.");
+  const enBase = env.STOCKAGE === "base";
+  exiger("Dossier des documents", enBase || (!!env.STORAGE_DIR && existsSync(env.STORAGE_DIR)), enBase ? "Chiffrés dans la base." : env.STORAGE_DIR ?? "", "STORAGE_DIR est absent ou n'existe pas.");
   const manque = reglageManquant(env);
   exiger("Envoi des e-mails", !manque, `Brevo, depuis ${env.BREVO_EXPEDITEUR_EMAIL}. Vérifiez avec : npm run tester:email -- votre@adresse`, `${manque} Sans e-mail, personne ne peut s'inscrire ni signer.`);
 

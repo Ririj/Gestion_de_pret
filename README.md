@@ -50,7 +50,15 @@ Sous Windows PowerShell, écrivez `npm.cmd` si `npm` est bloqué.
 
 L'hébergeur doit fournir Node.js, PostgreSQL et HTTPS. Compilation : `npm run build`. Démarrage : `npm run start:serveur`, qui met la base à jour, pose les réglages initiaux et écoute sur le port `PORT` (3000 par défaut).
 
-Renseignez les variables de `.env.example` chez l'hébergeur, avec l'adresse `https://` dans `APP_URL`. `STORAGE_DIR` doit se trouver sur un disque permanent, sinon les documents disparaissent au déploiement suivant.
+Renseignez les variables de `.env.example` chez l'hébergeur, avec l'adresse `https://` dans `APP_URL`. `STORAGE_DIR` doit se trouver sur un disque permanent, sinon les documents disparaissent au déploiement suivant. Sans disque permanent, ajoutez `STOCKAGE=base` : les documents chiffrés vont alors dans PostgreSQL, dont ils consomment l'espace. Choisissez-le dès le départ.
+
+### Passer de la démonstration au réel
+
+1. `DEMO=non` et `NOM_BASE=pret_reel` : l'application travaille dans une base neuve du même serveur, créée au démarrage. La base de démonstration n'est pas touchée ; retirez `NOM_BASE` pour y revenir.
+2. `STOCKAGE=base` si l'hébergeur n'a pas de disque permanent.
+3. `PROPRIETAIRE_TELEPHONE` (international, par exemple `+237…`), `PROPRIETAIRE_EMAIL`, `PROPRIETAIRE_PRENOM` et `PROPRIETAIRE_NOM` : le premier super administrateur est créé au démarrage. Le pays est déduit du numéro.
+4. Redémarrer, ouvrir « Mot de passe oublié », entrer ce numéro et choisir le mot de passe avec le code reçu par e-mail. Activer aussitôt la double vérification et garder les codes de secours.
+5. Lire le contrôle d'ouverture dans le journal de démarrage : chaque ligne `[ NON ]` est à régler avant le premier vrai client.
 
 Si l'hébergeur sait générer des secrets, créez `CLE_SECRETE` (32 caractères aléatoires au moins) au lieu de `ENCRYPTION_KEY` : la clé en est tirée au démarrage. Gardez-en une copie et ne la changez plus ensuite.
 
