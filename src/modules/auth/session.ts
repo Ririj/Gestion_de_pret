@@ -35,7 +35,7 @@ export const sessionCourante = cache(async () => {
   if (!jeton) return null;
   const s = await db.session.findUnique({
     where: { tokenHash: empreinte(jeton) },
-    include: { user: { include: { roles: { include: { role: { include: { permissions: true } } } } } } },
+    include: { user: { include: { powers: true, roles: { include: { role: { include: { permissions: true } } } } } } },
   });
   if (!s || s.revokedAt || s.user.status !== "ACTIF") return null;
   const duree = (await lireParametres())["session.inactivite_minutes"] * 60_000;
@@ -44,13 +44,13 @@ export const sessionCourante = cache(async () => {
     await revoquer(jeton, "inactivite");
     return null;
   }
-  const { passwordHash: _mdp, totpSecretEnc: _totp, roles, ...user } = s.user;
+  const { passwordHash: _mdp, totpSecretEnc: _totp, roles, powers, ...user } = s.user;
   return {
     id: s.id, resteMs, user,
     equipe: roles.some((r) => EQUIPE.includes(r.roleCode)),
     mfaOk: s.mfaVerifiedAt !== null && s.user.totpEnabledAt !== null,
     roles: roles.map((r) => r.roleCode),
-    permissions: new Set(roles.flatMap((r) => r.role.permissions.map((p) => p.permissionCode))),
+    permissions: new Set([...roles.flatMap((r) => r.role.permissions), ...powers].map((p) => p.permissionCode)),
   };
 });
 export type SessionActive = NonNullable<Awaited<ReturnType<typeof sessionCourante>>>;

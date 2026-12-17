@@ -69,8 +69,8 @@ export default async function Accueil() {
         <div className="mt-10 grid gap-5 lg:grid-cols-3">
           {tranches.map((t) => {
             const conditions = [
-              "Identité vérifiée", t.requiresReferral && "Recommandation confirmée par un code", t.requiresGuarantee && "Garantie évaluée et acceptée",
-              t.requiresDebtAcknowledgment && "Reconnaissance de dette signée", "Étude du dossier", !t.requiresGuarantee && "Garantie matérielle non obligatoire",
+              "Identité vérifiée", t.requiresGuarantee ? "Garantie évaluée et acceptée, même avec une recommandation" : t.requiresReferral && "Recommandation confirmée par un code, ou garantie acceptée",
+              t.requiresDebtAcknowledgment && "Reconnaissance de dette signée", "Étude du dossier", !t.requiresGuarantee && (t.requiresReferral ? "Avec une recommandation, aucune garantie demandée" : "Garantie matérielle non obligatoire"),
             ].filter((x): x is string => Boolean(x));
             return (
               <article key={t.id} className="carte">

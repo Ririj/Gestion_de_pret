@@ -6,7 +6,7 @@ import { db, type Tx } from "@/lib/db";
 
 export const TAILLE_MAX = 8 * 1024 * 1024;
 const PAR_JOUR = 40;
-const ACCEPTES = { document: /^(image\/|application\/pdf)/, publication: /^(image|video)\// };
+const ACCEPTES = { document: /^(image\/|application\/pdf)/, portrait: /^image\//, publication: /^(image|video)\// };
 
 /** STOCKAGE=base : le contenu chiffré va dans PostgreSQL, car certains hébergeurs effacent leur disque à chaque redémarrage. */
 const enBase = () => process.env.STOCKAGE === "base";
@@ -37,12 +37,12 @@ export function typeReel(b: Buffer): string | null {
 }
 
 /** Vérifie, chiffre et écrit le fichier, puis l'enregistre. En cas d'échec en base, le fichier est retiré du disque. */
-export async function deposer<T>(ownerId: string, f: unknown, champ: string, suite: (tx: Tx, fileId: string) => Promise<T>, pour: "document" | "publication" = "document"): Promise<T> {
+export async function deposer<T>(ownerId: string, f: unknown, champ: string, suite: (tx: Tx, fileId: string) => Promise<T>, pour: keyof typeof ACCEPTES = "document"): Promise<T> {
   if (!(f instanceof File) || f.size === 0) throw new Refus("Choisissez un fichier.", champ);
   if (f.size > TAILLE_MAX) throw new Refus("Ce fichier dépasse 8 Mo. Choisissez un fichier plus léger.", champ);
   const clair = Buffer.from(await f.arrayBuffer());
   const mimeType = typeReel(clair);
-  if (!mimeType || !ACCEPTES[pour].test(mimeType)) throw new Refus(pour === "publication" ? "Choisissez une image (JPG, PNG, WebP) ou une vidéo MP4 ou WebM." : "Envoyez une photo (JPG, PNG, WebP) ou un PDF.", champ);
+  if (!mimeType || !ACCEPTES[pour].test(mimeType)) throw new Refus(pour === "publication" ? "Choisissez une image (JPG, PNG, WebP) ou une vidéo MP4 ou WebM." : pour === "portrait" ? "Envoyez une photo (JPG, PNG, WebP)." : "Envoyez une photo (JPG, PNG, WebP) ou un PDF.", champ);
   if ((await db.storedFile.count({ where: { ownerId, createdAt: { gt: new Date(Date.now() - 86_400_000) } } })) >= PAR_JOUR) throw new Refus("Vous avez envoyé trop de fichiers aujourd'hui. Réessayez demain.", champ);
 
   const id = randomUUID();

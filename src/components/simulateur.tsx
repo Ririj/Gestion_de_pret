@@ -29,7 +29,7 @@ export function Simulateur({ regles: r, aujourdHui, suite, detail = false }: { r
   const lignes = [
     ["Capital", fcfa(e.capital)],
     [`Intérêts estimés (${pourcent(r.taux)}${r.modeInteret === "FORFAITAIRE" ? " pour toute la durée" : " par mois"})`, fcfa(e.interetsAvantRemise)],
-    ...(e.remise.gt(0) ? [[`Réduction client fidèle (${pourcent(r.tauxRemise)})`, `− ${fcfa(e.remise)}`]] as const : []),
+    ...(e.remise.gt(0) ? [[`Ma réduction (${pourcent(r.tauxRemise)})`, `− ${fcfa(e.remise)}`]] as const : []),
     ["Total estimé", fcfa(e.total)],
     ["Équivalent en taux annuel", pourcent(e.tauxAnnuel)],
   ] as const;

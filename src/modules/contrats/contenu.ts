@@ -16,6 +16,7 @@ type Base = {
   e: Echeancier; mois: number; modeInteret: "FORFAITAIRE" | "PERIODIQUE" | "CAPITAL_RESTANT"; taux: { toString(): string };
   penalite: { rate: { toString(): string }; periodDays: number; graceDays: number; capRate: { toString(): string } };
   garanties: { reference: string; description: string; proprietaire: string }[];
+  motifRemise?: string;
 };
 
 const CALCUL = { FORFAITAIRE: "du capital, pour toute la durée", PERIODIQUE: "du capital initial, par mois", CAPITAL_RESTANT: "du capital restant dû, par mois" };
@@ -34,7 +35,7 @@ export function contrat(b: Base): DocumentLegal {
   return {
     titre: "Contrat de prêt", reference: b.reference, date: enDate(new Date()), ...identites(b),
     donnees: [
-      ["Capital prêté", `${fcfa(b.e.capital)} (${enLettres(b.e.capital.toNumber())} francs CFA)`], ["Intérêts", `${fcfa(b.e.interetsAvantRemise)}, soit ${pourcent(b.taux)} ${CALCUL[b.modeInteret]}`], ...(b.e.remise.gt(0) ? [["Réduction client fidèle", `${fcfa(b.e.remise)}, déduite des intérêts`], ["Intérêts à payer", fcfa(b.e.interets)]] as [string, string][] : []), ["Total à rembourser", fcfa(b.e.total)],
+      ["Capital prêté", `${fcfa(b.e.capital)} (${enLettres(b.e.capital.toNumber())} francs CFA)`], ["Intérêts", `${fcfa(b.e.interetsAvantRemise)}, soit ${pourcent(b.taux)} ${CALCUL[b.modeInteret]}`], ...(b.e.remise.gt(0) ? [[`Réduction ${b.motifRemise ?? "client fidèle"}`, `${fcfa(b.e.remise)}, déduite des intérêts`], ["Intérêts à payer", fcfa(b.e.interets)]] as [string, string][] : []), ["Total à rembourser", fcfa(b.e.total)],
       ["Durée", `${b.mois} mois`], ["Équivalent en taux annuel", pourcent(b.e.tauxAnnuel)],
     ],
     echeances: echeances(b),

@@ -1,6 +1,6 @@
 "use client";
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CircleAlert, FileUp } from "lucide-react";
+import { Camera, CircleAlert, FileUp } from "lucide-react";
 import { Bandeau } from "@/components/ui/bandeau";
 import { Champ } from "@/components/ui/champ";
 import type { Etat } from "@/lib/action";
@@ -11,7 +11,7 @@ export type ChampFormulaire = Commun & (
   | { type: "zone"; max?: number }
   | { type: "choix" | "cases" | "boutons"; options: [string, string][] }
   | { type: "case" }
-  | { type: "fichier"; pdf?: boolean; video?: boolean }
+  | { type: "fichier"; pdf?: boolean; video?: boolean; /** Ouvre l'appareil photo avant du téléphone. */ portrait?: boolean }
 );
 export type ActionFormulaire = (etat: Etat, f: FormData) => Promise<Etat>;
 type Bouton = { nom: string; valeur: string; texte: string; secondaire?: boolean };
@@ -45,8 +45,8 @@ function ChampFichier({ c, erreur }: { c: ChampFormulaire & { type: "fichier" };
     <div>
       <label htmlFor={id} className="mb-1.5 block font-bold">{c.libelle}{c.facultatif && " (facultatif)"}</label>
       <div className={`relative flex min-h-14 items-center gap-3 rounded-lg border border-dashed px-4 focus-within:outline-3 focus-within:outline-emeraude ${erreur ? "border-alerte bg-alerte-pale/40" : "border-[#8b9a92] bg-white"}`}>
-        <FileUp className="size-5 shrink-0 text-emeraude-fonce" aria-hidden /><span className="min-w-0 truncate">{nom || (c.video ? "Choisir une image ou une vidéo" : c.pdf === false ? "Choisir une photo" : "Choisir une photo ou un PDF")}</span>
-        <input id={id} type="file" name={c.nom} accept={`image/jpeg,image/png,image/webp${c.video ? ",video/mp4,video/webm" : c.pdf === false ? "" : ",application/pdf"}`} aria-invalid={Boolean(erreur)} aria-describedby={`${id}-i`} onChange={(e) => setNom(e.target.files?.[0]?.name ?? "")} className="absolute inset-0 w-full cursor-pointer opacity-0" />
+        {c.portrait ? <Camera className="size-5 shrink-0 text-emeraude-fonce" aria-hidden /> : <FileUp className="size-5 shrink-0 text-emeraude-fonce" aria-hidden />}<span className="min-w-0 truncate">{nom || (c.video ? "Choisir une image ou une vidéo" : c.portrait ? "Prendre ma photo" : c.pdf === false ? "Choisir une photo" : "Choisir une photo ou un PDF")}</span>
+        <input id={id} type="file" name={c.nom} capture={c.portrait ? "user" : undefined} accept={`image/jpeg,image/png,image/webp${c.video ? ",video/mp4,video/webm" : c.pdf === false ? "" : ",application/pdf"}`} aria-invalid={Boolean(erreur)} aria-describedby={`${id}-i`} onChange={(e) => setNom(e.target.files?.[0]?.name ?? "")} className="absolute inset-0 w-full cursor-pointer opacity-0" />
       </div>
       <Message id={`${id}-i`} erreur={erreur} aide={c.aide} />
     </div>

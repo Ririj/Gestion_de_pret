@@ -49,13 +49,13 @@ export async function approuver(tx: Tx, id: string, v: { montant: number; mois: 
       terms: { create: { interestRuleId: regle.id, penaltyRuleId: penalite.id, interestMode: regle.mode, interestRate: regle.rate, durationMonths: v.mois, repaymentMode: d.repaymentMode, totalInterest: e.interets.toString(), discountRate: etude.fidelite.tauxRemise.toString(), discountAmount: e.remise.toString(), annualRate: e.tauxAnnuel.toString(), penaltyRate: penalite.rate, penaltyPeriodDays: penalite.periodDays, penaltyGraceDays: penalite.graceDays, penaltyCapRate: penalite.capRate } },
     },
   });
-  if (e.remise.gt(0)) await tx.discount.create({ data: { loanId: loan.id, ruleId: etude.fidelite.regle!.id, amount: e.remise.toString(), reason: "Réduction client fidèle sur les intérêts" } });
+  if (e.remise.gt(0)) await tx.discount.create({ data: { loanId: loan.id, ruleId: etude.fidelite.motifRemise === "client fidèle" ? etude.fidelite.regle!.id : null, amount: e.remise.toString(), reason: `Réduction ${etude.fidelite.motifRemise} sur les intérêts` } });
   await tx.guarantee.updateMany({ where: { applicationId: d.id, status: { in: ["ACCEPTEE", "CONSERVEE"] } }, data: { loanId: loan.id } });
   const garanties = await tx.guarantee.findMany({ where: { loanId: loan.id } });
   const base = {
     preteur: { nom: p["entreprise.nom"], adresse: p["contact.adresse"], telephone: p["contact.telephone"] },
     emprunteur: { nom: `${u.firstName} ${u.lastName}`, naissance: e1.naissance ?? "", adresse: [d.borrower.address, u.district, u.city].filter(Boolean).join(", "), telephone: u.phone },
-    e, mois: v.mois, modeInteret: regle.mode, taux: regle.rate, penalite, garanties: garanties.map((g) => ({ reference: g.reference, description: g.description, proprietaire: g.ownerName })),
+    e, motifRemise: etude.fidelite.motifRemise, mois: v.mois, modeInteret: regle.mode, taux: regle.rate, penalite, garanties: garanties.map((g) => ({ reference: g.reference, description: g.description, proprietaire: g.ownerName })),
   };
   const reference = await nouvelleReference(tx, "CT");
   await tx.contract.create({ data: { reference, loanId: loan.id, status: "A_SIGNER", ...figer(contrat({ ...base, reference })) } });
@@ -64,7 +64,7 @@ export async function approuver(tx: Tx, id: string, v: { montant: number; mois: 
     await tx.debtAcknowledgment.create({ data: { reference: r, loanId: loan.id, status: "A_SIGNER", ...figer(reconnaissance({ ...base, reference: r })) } });
   }
   const t = etude.tranche;
-  await changerStatut(tx, d, "APPROUVE", acteur.id, v.note, { approvedAmount: v.montant, approvedMonths: v.mois, decidedAt: new Date(), decisionNote: v.note, conditions: { tranche: t.label, recommandation: t.requiresReferral, garantie: t.requiresGuarantee, dette: t.requiresDebtAcknowledgment, super: t.requiresSuperAdmin } });
+  await changerStatut(tx, d, "APPROUVE", acteur.id, v.note, { approvedAmount: v.montant, approvedMonths: v.mois, decidedAt: new Date(), decisionNote: v.note, conditions: { tranche: t.label, recommandation: t.requiresReferral, garantie: etude.garantieRequise, dette: t.requiresDebtAcknowledgment, super: t.requiresSuperAdmin } });
   await notifier(tx, d.borrower.userId, "Votre demande est acceptée", "Consultez l'offre et dites-nous comment vous souhaitez recevoir votre argent.", `/client/demandes/${d.id}`);
   return "approuve";
 }

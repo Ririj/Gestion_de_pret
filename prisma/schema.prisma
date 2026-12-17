@@ -278,6 +278,7 @@ model User {
   updatedAt       DateTime   @updatedAt
 
   roles                 UserRole[]
+  powers                UserPermission[]
   sessions              Session[]
   logins                LoginHistory[]
   otps                  OtpCode[]
@@ -318,6 +319,19 @@ model Permission {
   code  String           @id
   label String
   roles RolePermission[]
+  users UserPermission[]
+}
+
+/// Pouvoir confié à un administrateur en plus de son rôle, retirable à tout moment.
+model UserPermission {
+  userId         String     @db.Uuid
+  permissionCode String
+  grantedAt      DateTime   @default(now())
+  grantedById    String?    @db.Uuid
+  user           User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  permission     Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([userId, permissionCode])
 }
 
 model RolePermission {

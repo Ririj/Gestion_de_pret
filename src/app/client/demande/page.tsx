@@ -6,6 +6,7 @@ import { enDate, fcfa } from "@/lib/format";
 import { clientCourant } from "@/modules/auth/client";
 import { commencerDemande } from "@/modules/demandes/actions";
 import { ETAPES } from "@/modules/demandes/etapes";
+import { exigencesDe } from "@/modules/demandes/libelles";
 import { reglesActives } from "@/modules/prets/regles";
 
 export const metadata = { title: "Faire une demande" };
@@ -23,7 +24,7 @@ export default async function Page() {
           <h2 className="text-xl">{brouillon ? "Votre brouillon vous attend" : enCours ? "Une demande est déjà en cours" : "À préparer"}</h2>
           {brouillon ? <p className="mt-3">Reprenez à l&apos;étape {Math.min(enCours.currentStep, 10)} : {ETAPES[Math.min(enCours.currentStep, 10) - 1]!.toLowerCase()}.</p>
             : enCours ? <p className="mt-3">Vous pourrez en faire une nouvelle lorsqu&apos;elle sera terminée.</p>
-              : <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-emeraude"><li>Votre carte nationale d&apos;identité, recto et verso</li><li>Le montant de vos revenus et de vos dépenses du mois</li>{tranches.map((t) => (t.requiresReferral || t.requiresGuarantee) && <li key={t.id}>{t.maxAmount ? `Jusqu'à ${fcfa(t.maxAmount)}` : `À partir de ${fcfa(t.minAmount)}`} de dette totale : {[t.requiresReferral && "le code de votre recommandeur", t.requiresGuarantee && "une garantie", t.requiresDebtAcknowledgment && "une reconnaissance de dette"].filter(Boolean).join(", ")}</li>)}</ul>}
+              : <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-emeraude"><li>Votre carte nationale d&apos;identité, recto et verso</li><li>Votre téléphone, pour prendre une photo de votre visage</li><li>Le montant de vos revenus et de vos dépenses du mois</li>{tranches.map((t) => exigencesDe(t).length > 0 && <li key={t.id}>{t.maxAmount ? `Jusqu'à ${fcfa(t.maxAmount)}` : `À partir de ${fcfa(t.minAmount)}`} de dette totale : {exigencesDe({ ...t, requiresSuperAdmin: false }).join(" ; ")}</li>)}</ul>}
           {enCours && !brouillon ? <Link href={`/client/demandes/${enCours.id}`} className="btn-principal mt-6 w-full">Suivre ma demande</Link>
             : <form action={commencerDemande}><button type="submit" className="btn-principal mt-6 w-full">{brouillon ? "Reprendre ma demande" : "Commencer ma demande"}</button></form>}
           {!enCours && <Link href="/client/simuler" className="btn-secondaire mt-3 w-full">Simuler d&apos;abord mon prêt</Link>}
