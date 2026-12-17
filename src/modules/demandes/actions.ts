@@ -10,7 +10,9 @@ import { propre } from "@/lib/texte";
 import { db, type Tx } from "@/lib/db";
 import { normaliserTelephone } from "@/lib/telephone";
 import { clientCourant } from "@/modules/auth/client";
-import { envoyerCode, messageEnvoi, verifierCode } from "@/modules/auth/otp";
+import { verifier } from "@/modules/auth/mot-de-passe";
+import { codeAAfficher, messageEnvoi } from "@/modules/auth/otp";
+import { oublierEssai, reserverEssai } from "@/modules/auth/tentatives";
 import { origineRequete } from "@/modules/auth/session";
 import { nouvelleReference } from "@/modules/comptabilite/grand-livre";
 import { empreinteTexte } from "@/modules/contrats/contenu";
@@ -228,19 +230,25 @@ export async function choisirReception(_: Etat, f: FormData): Promise<Etat> {
   });
 }
 
-export async function demanderCodeSignature(demande: string): Promise<Etat> {
-  const { user, borrower } = await clientCourant(), id = identifiant.safeParse(demande);
-  const d = id.success ? await db.loanApplication.findFirst({ where: { id: id.data, borrowerId: borrower.id, status: "CONTRAT_A_SIGNER" }, include: { loan: true } }) : null;
-  if (!d?.loan) return { message: "Il n'y a pas de contrat à signer pour cette demande." };
-  const e = await envoyerCode(user, { objet: "SIGNATURE_CONTRAT", reference: d.loan.id });
-  return e.ok ? { succes: messageEnvoi(e) } : { message: messageEnvoi(e) };
+/** Code de remise en espèces, affiché au client dans son espace : il le dicte à l'agent après avoir compté l'argent. */
+export async function afficherCodeRemise(remise: string): Promise<Etat & { code?: string }> {
+  const { user, borrower } = await clientCourant(), id = identifiant.safeParse(remise);
+  const r = id.success ? await db.disbursement.findFirst({ where: { id: id.data, channel: "ESPECES", status: "PROGRAMMEE", loan: { borrowerId: borrower.id } }, select: { id: true } }) : null;
+  if (!r) return { message: "Aucune remise en espèces n'est prévue pour le moment." };
+  const e = await codeAAfficher(user.id, { objet: "CONFIRMATION_ESPECES", reference: r.id });
+  return "code" in e ? { code: e.code } : { message: messageEnvoi(e) };
 }
 
 export async function signerContrat(_: Etat, f: FormData): Promise<Etat> {
-  return traiter(f, z.object({ id: identifiant, lu: z.literal("oui", "Cochez cette case après avoir lu les documents."), code: texte(6, 8, "Entrez les 6 chiffres reçus par e-mail.") }), async ({ code }) => {
+  return traiter(f, z.object({ id: identifiant, lu: z.literal("oui", "Cochez cette case après avoir lu les documents."), motDePasse: z.string().min(1, "Entrez votre mot de passe pour signer.").max(200) }), async ({ motDePasse }) => {
     const { d, user } = await maDemande(f);
     if (d.status !== "CONTRAT_A_SIGNER" || !d.loan) throw new Refus("Il n'y a pas de contrat à signer pour cette demande.");
-    if (!(await verifierCode(user.id, { objet: "SIGNATURE_CONTRAT", reference: d.loan.id }, code))) throw new Refus("Ce code n'est pas correct ou a expiré.", "code");
+    // Le mot de passe prouve que c'est le client qui signe, et pas quelqu'un devant une session restée ouverte. Les essais sont comptés comme à la connexion.
+    const essai = await reserverEssai(user.phone, "signature", user.id);
+    if ("bloque" in essai) throw new Refus(essai.bloque);
+    const { passwordHash } = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
+    if (!(await verifier(passwordHash, motDePasse))) throw new Refus("Ce mot de passe n'est pas correct.", "motDePasse");
+    await oublierEssai(essai.id);
     const ip = (await origineRequete()).ipAddress;
     await db.$transaction(async (tx) => {
       const x = await verrouillerDemande(tx, d.id);

@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { enDateCourte, enDateHeure, fcfa, telephone } from "@/lib/format";
 import { exiger } from "@/modules/auth/session";
 import { soldeDe } from "@/modules/comptabilite/grand-livre";
-import { declarerRemise, encaisserRendezVous, envoyerCodeClient, remettreEspeces } from "@/modules/tresorerie/actions-agent";
+import { declarerRemise, encaisserRendezVous, remettreEspeces } from "@/modules/tresorerie/actions-agent";
 
 export default async function Page() {
   const { user, permissions } = await exiger("espace.agent");
@@ -32,7 +32,7 @@ export default async function Page() {
         <section><h2 className="mb-3 text-xl">Espèces à remettre ou encaisser</h2>{remises.length + rdv.length === 0 ? <Vide titre="Aucune mission en cours" /> : <ul className="space-y-4">
           {remises.map((r) => <li key={r.id} className="carte">{entete("Remettre", r.amount, r.status, r.loan.borrower.user, r.contactPhone ?? r.loan.borrower.user.phone, `${r.district}, ${r.city}`, r.scheduledAt ? enDateHeure(r.scheduledAt) : "À programmer")}
             {r.status === "EFFECTUEE" ? <p className="mt-3 rounded-lg bg-brume p-4">Votre déclaration attend la confirmation de l&apos;administration.</p> : detenu.lt(m(r.amount)) ? <p className="mt-3 rounded-lg bg-or-pale p-4">Il vous manque {fcfa(m(r.amount).minus(detenu))}. Demandez les fonds à l&apos;administration avant le rendez-vous.</p> : <>
-              {ouvrir("Le client confirme par code", <><p>1. Comptez l&apos;argent ensemble. 2. Envoyez le code à son adresse e-mail. 3. Le client vous le dicte.</p><Formulaire action={envoyerCodeClient} fixe={{ id: r.id }} bouton="Envoyer le code au client" /><Formulaire action={remettreEspeces} fixe={{ id: r.id }} champs={[{ nom: "code", libelle: "Code reçu par le client", type: "nombre", max: 8 }]} bouton="Confirmer la remise" /></>)}
+              {ouvrir("Le client confirme par code", <><p>1. Comptez l&apos;argent ensemble. 2. Le client ouvre sa demande dans son espace et affiche son code de remise. 3. Il vous le dicte.</p><Formulaire action={remettreEspeces} fixe={{ id: r.id }} champs={[{ nom: "code", libelle: "Code affiché par le client", type: "nombre", max: 8 }]} bouton="Confirmer la remise" /></>)}
               {ouvrir("Le code n'arrive pas", <><p>Faites signer un reçu papier, puis photographiez-le. L&apos;administration appellera le client avant de confirmer.</p><Formulaire action={declarerRemise} fixe={{ id: r.id }} champs={[{ nom: "photo", libelle: "Photo du reçu signé", type: "fichier", pdf: false }]} bouton="Déclarer la remise" /></>)}</>}</li>)}
           {rdv.map((r) => <li key={r.id} className="carte">{entete("Encaisser", r.expectedAmount, r.status, r.loan.borrower.user, r.loan.borrower.user.phone, `${r.district}, ${r.city}`, r.scheduledAt ? enDateHeure(r.scheduledAt) : `Date à fixer. Souhaité : ${r.preferredSlot.toLowerCase()}`)}
             {r.status === "PROGRAMME" && ouvrir("Enregistrer l'encaissement", <Formulaire action={encaisserRendezVous} fixe={{ id: r.id }} valeurs={{ montant: String(Number(r.expectedAmount)) }} champs={[{ nom: "montant", libelle: "Montant compté", suffixe: "F", type: "nombre" }, { nom: "compte", type: "case", libelle: "J'ai compté l'argent devant le client et je le détiens." }]} bouton="Confirmer la réception" />)}</li>)}

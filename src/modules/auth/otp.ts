@@ -31,25 +31,44 @@ function message(o: Operation, code: string) {
   return { sujet: "Votre code de vérification", texte, html };
 }
 
+/** Crée le code sous verrou, en respectant les limites. Rien n'est envoyé. */
+async function creerCode(userId: string, o: Operation): Promise<{ id: string; code: string } | Envoi> {
+  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+  // Verrou par compte : deux demandes simultanées ne contournent pas les limites.
+  const r = await db.$transaction(async (tx): Promise<{ id: string } | Envoi> => {
+    await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+    const recents = await tx.otpCode.findMany({ where: { userId, createdAt: { gt: new Date(Date.now() - 86_400_000) } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+    const attente = recents[0] ? DELAI_RENVOI_S - Math.floor((Date.now() - recents[0].createdAt.getTime()) / 1000) : 0;
+    if (attente > 0) return { ok: false, motif: "attendre", secondes: attente };
+    if (recents.length >= PAR_JOUR) return { ok: false, motif: "limite" };
+    await tx.otpCode.updateMany({ where: { userId, purpose: o.objet, consumedAt: null }, data: { consumedAt: new Date() } });
+    return tx.otpCode.create({ data: { userId, purpose: o.objet, reference: o.reference, codeHash: empreinteCode(code, contexte(userId, o)), expiresAt: new Date(Date.now() + VALIDITE_MIN * 60_000) }, select: { id: true } });
+  });
+  if ("ok" in r) {
+    if (!r.ok && r.motif === "limite") await journal("envoi_refuse", userId, o, { motif: "limite" });
+    return r;
+  }
+  return { id: r.id, code };
+}
+
+/**
+ * Code montré au client connecté, dans son propre espace, qu'il dicte à l'agent. Aucun e-mail :
+ * la preuve est la session du client (ouverte avec son mot de passe), pas la boîte aux lettres.
+ */
+export async function codeAAfficher(userId: string, o: Operation): Promise<{ ok: true; code: string } | Envoi> {
+  const r = await creerCode(userId, o);
+  if ("ok" in r) return r;
+  await journal("affiche", userId, o);
+  return { ok: true, code: r.code };
+}
+
 export async function envoyerCode(user: Destinataire, o: Operation): Promise<Envoi> {
   if (!user.email) return { ok: false, motif: "sans_email" };
   // Signer ou recevoir de l'argent exige une adresse dont le client a prouvé qu'elle est la sienne.
   if (!user.emailVerifiedAt && (o.objet === "SIGNATURE_CONTRAT" || o.objet === "CONFIRMATION_ESPECES")) return { ok: false, motif: "non_confirme" };
-  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-  // Verrou par compte : deux demandes simultanées ne contournent pas les limites.
-  const r = await db.$transaction(async (tx): Promise<{ id: string } | Envoi> => {
-    await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${user.id}::uuid FOR UPDATE`;
-    const recents = await tx.otpCode.findMany({ where: { userId: user.id, createdAt: { gt: new Date(Date.now() - 86_400_000) } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-    const attente = recents[0] ? DELAI_RENVOI_S - Math.floor((Date.now() - recents[0].createdAt.getTime()) / 1000) : 0;
-    if (attente > 0) return { ok: false, motif: "attendre", secondes: attente };
-    if (recents.length >= PAR_JOUR) return { ok: false, motif: "limite" };
-    await tx.otpCode.updateMany({ where: { userId: user.id, purpose: o.objet, consumedAt: null }, data: { consumedAt: new Date() } });
-    return tx.otpCode.create({ data: { userId: user.id, purpose: o.objet, reference: o.reference, codeHash: empreinteCode(code, contexte(user.id, o)), expiresAt: new Date(Date.now() + VALIDITE_MIN * 60_000) }, select: { id: true } });
-  });
-  if ("ok" in r) {
-    if (!r.ok && r.motif === "limite") await journal("envoi_refuse", user.id, o, { motif: "limite" });
-    return r;
-  }
+  const r = await creerCode(user.id, o);
+  if ("ok" in r) return r;
+  const { code } = r;
   try {
     await envoyerEmail({ a: user.email, ...message(o, code) });
   } catch (e) {

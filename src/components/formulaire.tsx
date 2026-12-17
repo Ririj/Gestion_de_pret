@@ -7,7 +7,7 @@ import type { Etat } from "@/lib/action";
 
 type Commun = { nom: string; libelle: string; aide?: string; suffixe?: string; facultatif?: boolean };
 export type ChampFormulaire = Commun & (
-  | { type: "texte" | "nombre" | "date" | "dateheure" | "telephone"; max?: number }
+  | { type: "texte" | "nombre" | "date" | "dateheure" | "telephone" | "motdepasse"; max?: number }
   | { type: "zone"; max?: number }
   | { type: "choix" | "cases" | "boutons"; options: [string, string][] }
   | { type: "case" }
@@ -64,7 +64,7 @@ function Controle({ c, valeur, erreur }: { c: ChampFormulaire; valeur?: string |
     case "case": return <div><label className="flex min-h-12 items-start gap-3"><input type="checkbox" name={c.nom} value="oui" defaultChecked={v[0] === "oui"} aria-invalid={Boolean(erreur)} aria-describedby={id} className="mt-0.5 size-6 shrink-0 accent-emeraude" /><span>{c.libelle}</span></label><Message id={id} erreur={erreur} aide={c.aide} /></div>;
     case "choix": return <div><label htmlFor={`${id}-c`} className="mb-1.5 block font-bold">{libelle}</label><select id={`${id}-c`} name={c.nom} defaultValue={v[0] ?? ""} aria-invalid={Boolean(erreur)} aria-describedby={id} className="champ">{!c.options.some(([k]) => k === "") && !v[0] && <option value="" disabled>Choisir…</option>}{c.options.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select><Message id={id} erreur={erreur} aide={c.aide} /></div>;
     case "zone": return <div><label htmlFor={`${id}-c`} className="mb-1.5 block font-bold">{libelle}</label><textarea id={`${id}-c`} name={c.nom} defaultValue={v[0] ?? ""} rows={4} maxLength={c.max ?? 500} aria-invalid={Boolean(erreur)} aria-describedby={id} className="champ" /><Message id={id} erreur={erreur} aide={c.aide} /></div>;
-    default: return <Champ libelle={libelle} name={c.nom} type={c.type === "date" ? "date" : c.type === "dateheure" ? "datetime-local" : c.type === "telephone" ? "tel" : "text"} inputMode={c.type === "nombre" ? "decimal" : undefined} maxLength={c.max ?? 200} autoComplete="off" defaultValue={v[0] ?? ""} aide={c.aide} erreur={erreur} />;
+    default: return <Champ libelle={libelle} name={c.nom} type={c.type === "date" ? "date" : c.type === "dateheure" ? "datetime-local" : c.type === "telephone" ? "tel" : c.type === "motdepasse" ? "password" : "text"} inputMode={c.type === "nombre" ? "decimal" : undefined} maxLength={c.max ?? 200} autoComplete={c.type === "motdepasse" ? "current-password" : "off"} defaultValue={c.type === "motdepasse" ? "" : v[0] ?? ""} aide={c.aide} erreur={erreur} />;
   }
 }
 
