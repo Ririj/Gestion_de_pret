@@ -27,7 +27,6 @@ const actualiser = () => revalidatePath("/client", "layout");
 
 export async function commencerDemande() {
   const s = await clientCourant();
-  if (!s.user.emailVerifiedAt) redirect("/client/verification");
   const d = await demandeEnCours(s.borrower.id);
   if (d) redirect(d.status === "BROUILLON" ? `/client/demande/etape/${d.currentStep}` : `/client/demandes/${d.id}`);
   const e1 = { adresse: s.borrower.address ?? "", ville: s.user.city, quartier: s.user.district };

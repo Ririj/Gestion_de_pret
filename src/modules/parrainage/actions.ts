@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { clientCourant } from "@/modules/auth/client";
 import { exiger } from "@/modules/auth/session";
@@ -24,7 +23,6 @@ export async function annulerCode(f: FormData) {
 
 export async function validerRecommandation(_: EtatCode, f: FormData): Promise<EtatCode> {
   const { user, borrower } = await clientCourant();
-  if (!user.emailVerifiedAt) redirect("/client/verification");
   const r = await utiliserCode({ borrowerId: borrower.id, userId: user.id }, String(f.get("code") ?? "").slice(0, 20));
   if (!r.ok) return { message: r.message };
   revalidatePath("/client", "layout");

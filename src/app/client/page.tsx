@@ -15,7 +15,7 @@ import { publicationsPour } from "@/modules/contenus/publications";
 import { CartePublication } from "@/components/publication";
 import { pretsDe } from "@/modules/prets/lecture";
 
-export default async function Accueil({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+export default async function Accueil({ searchParams }: { searchParams: Promise<{ email?: string; bienvenue?: string }> }) {
   const s = await clientCourant();
   const [demande, prets, { score, fidele }] = await Promise.all([demandeEnCours(s.borrower.id), pretsDe(s.borrower.id), fideliteDe(db, s.borrower.id)]);
   const [[une], visite] = await Promise.all([publicationsPour(s.borrower.id), db.tutorialProgress.findFirst({ where: { userId: s.user.id } })]);
@@ -23,12 +23,13 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const prochaine = actifs.flatMap((p) => (p.prochaine ? [{ ...p.prochaine, pret: p }] : [])).sort((a, b) => a.date.getTime() - b.date.getTime())[0];
   const total = (f: (p: (typeof actifs)[number]) => ReturnType<typeof m>) => somme(actifs.map(f));
   const emprunte = total((p) => p.capital), rembourse = total((p) => p.capitalRembourse), penalites = total((p) => p.penalites);
+  const { email, bienvenue } = await searchParams;
   const avance = emprunte.isZero() ? 0 : rembourse.div(emprunte).times(100).toNumber();
 
   return (
     <div className="space-y-7">
-      {(await searchParams).email && s.user.emailVerifiedAt && <Bandeau ton="succes">Votre adresse e-mail est confirmée.</Bandeau>}
-      {!s.user.emailVerifiedAt && <Bandeau>Confirmez votre adresse e-mail avant de demander un prêt. <Link href="/client/verification" className="lien inline-block py-1">Confirmer mon adresse</Link></Bandeau>}
+      {bienvenue && <Bandeau ton="succes">Votre compte est créé. Bienvenue, {s.user.firstName} !</Bandeau>}
+      {email && s.user.emailVerifiedAt && <Bandeau ton="succes">Votre adresse e-mail est confirmée.</Bandeau>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl sm:text-4xl">Bonjour, {s.user.firstName}</h1>
         <Link href="/client/demande" className="btn-principal w-full uppercase sm:w-auto">{demande?.status === "BROUILLON" ? "Reprendre ma demande" : "Faire une demande de prêt"}</Link>
