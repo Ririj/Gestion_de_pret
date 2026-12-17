@@ -7,7 +7,6 @@ import { normaliserTelephone } from "@/lib/telephone";
 import { nouvelleReference } from "@/modules/comptabilite/grand-livre";
 import { lireParametres } from "@/modules/parametres/parametres";
 import { hacher, verifier } from "./mot-de-passe";
-import { envoyerCode } from "./otp";
 import { REGLES_MOT_DE_PASSE } from "./regles-mot-de-passe";
 import { accueilPour, fermerSession, ouvrirSession } from "./session";
 import { reserverEssai } from "./tentatives";
@@ -69,8 +68,8 @@ export async function inscrire(_: EtatFormulaire, f: FormData): Promise<EtatForm
     throw e;
   }
   await ouvrirSession(userId);
-  const envoi = await envoyerCode({ id: userId, email: d.email, emailVerifiedAt: null }, { objet: "VERIFICATION_EMAIL", reference: d.email });
-  redirect(`/client/verification?bienvenue=1${envoi.ok ? "" : "&envoi=echec"}`);
+  // Pas de code à l'inscription : l'adresse reste non confirmée, le client pourra la confirmer plus tard depuis son profil.
+  redirect("/client?bienvenue=1");
 }
 
 export async function connecter(_: EtatFormulaire, f: FormData): Promise<EtatFormulaire> {

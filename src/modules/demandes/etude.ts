@@ -26,7 +26,7 @@ export async function detteDe(tx: Tx | typeof db, borrowerId: string, saufDemand
   return somme(prets.map((p) => (p.status === "ACTIF" ? situation(p).capitalRestant : m(p.principal))));
 }
 
-export type Condition = { code: "identite" | "email" | "recommandation" | "garantie"; libelle: string; ok: boolean; detail: string };
+export type Condition = { code: "identite" | "recommandation" | "garantie"; libelle: string; ok: boolean; detail: string };
 
 /**
  * Prépare l'étude d'une demande : conditions de la tranche et repères chiffrés.
@@ -51,7 +51,6 @@ export async function etudier(tx: Tx | typeof db, id: string, montantAccorde?: n
   const parQui = parrainage ? `Par ${parrainage.referrer.user.firstName} ${parrainage.referrer.user.lastName}` : `Dérogation : ${d.referralWaiverNote}`, bien = `Garantie acceptée, valeur estimée : ${fcfa(valeur)}`;
   const conditions: Condition[] = [
     { code: "identite", libelle: "Identité vérifiée", ok: manque.length === 0, detail: manque.length ? `À valider : ${manque.map((t) => DOCUMENTS[t].toLowerCase()).join(" ; ")}` : "Carte et photo du visage validées" },
-    { code: "email", libelle: "Adresse e-mail confirmée", ok: Boolean(d.borrower.user.emailVerifiedAt), detail: d.borrower.user.emailVerifiedAt ? "Confirmée par code" : "Le client n'a pas confirmé son adresse" },
     ...(tranche?.requiresGuarantee ? [{ code: "garantie" as const, libelle: "Garantie acceptée et évaluée", ok: retenues.length > 0, detail: retenues.length ? `Valeur estimée : ${fcfa(valeur)}` : "Aucune garantie acceptée. Pour ce montant, elle est demandée même avec une recommandation" }]
       : tranche?.requiresReferral ? [{ code: "recommandation" as const, libelle: "Recommandation, ou garantie acceptée", ok: recommande || retenues.length > 0, detail: recommande ? parQui : retenues.length ? bien : "Ni recommandation ni garantie acceptée. Seul un super administrateur peut accorder une dérogation" }] : []),
   ];
