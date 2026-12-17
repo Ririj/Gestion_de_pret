@@ -12,6 +12,7 @@ import { clientCourant } from "@/modules/auth/client";
 import { annulerMaDemande, choisirReception, renvoyerDossier } from "@/modules/demandes/actions";
 import { derniersDocuments, PIECES_FACULTATIVES, PIECES_OBLIGATOIRES } from "@/modules/demandes/etude";
 import { CANAUX, CRENEAUX, MODES, options } from "@/modules/demandes/libelles";
+import { CodeRemise } from "./code-remise";
 import { Signature } from "./signature";
 
 export const metadata = { title: "Suivi de ma demande" };
@@ -53,7 +54,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {choix && <section><h2 className="mb-3 text-xl">{d.status === "APPROUVE" ? "Comment souhaitez-vous recevoir votre argent ?" : "Changer de moyen de réception"}</h2>{remise && <p className="mb-3">Choix actuel : {CANAUX[remise.channel]}.</p>}{formulaires}</section>}
           {d.status === "CONTRAT_A_SIGNER" && <section className="carte"><h2 className="text-xl">Lire et signer</h2><ul className="my-4 space-y-2">{textes.map(([cid, nom]) => <li key={cid}><Link href={`/contrats/${cid}`} className="lien">Lire : {nom.toLowerCase()}</Link></li>)}</ul><Signature id={id} /></section>}
           {d.status !== "CONTRAT_A_SIGNER" && textes.length > 0 && <section className="carte"><h2 className="text-xl">Mes documents signés</h2><ul className="mt-3 divide-y divide-trait">{textes.map(([cid, nom, s]) => <li key={cid} className="flex items-center justify-between gap-3 py-3"><Link href={`/contrats/${cid}`} className="lien">{nom}</Link><Statut code={s} /></li>)}</ul></section>}
-          {remise && d.status === "EN_ATTENTE_DECAISSEMENT" && <section className="carte"><h2 className="text-xl">La remise</h2><Donnees lignes={[["Moyen", CANAUX[remise.channel]], ["Lieu", remise.channel === "ESPECES" ? `${remise.district}, ${remise.city}` : "Compte Orange Money"], ["Rendez-vous", remise.scheduledAt ? enDateHeure(remise.scheduledAt) : "À fixer"], ["État", <Statut key="s" code={remise.status} />]]} /></section>}
+          {remise && d.status === "EN_ATTENTE_DECAISSEMENT" && <section className="carte"><h2 className="text-xl">La remise</h2><Donnees lignes={[["Moyen", CANAUX[remise.channel]], ["Lieu", remise.channel === "ESPECES" ? `${remise.district}, ${remise.city}` : "Compte Orange Money"], ["Rendez-vous", remise.scheduledAt ? enDateHeure(remise.scheduledAt) : "À fixer"], ["État", <Statut key="s" code={remise.status} />]]} />{remise.channel === "ESPECES" && remise.status === "PROGRAMMEE" && <CodeRemise id={remise.id} />}</section>}
           {d.status === "DECAISSE" && d.loan && <Link href={`/client/prets/${d.loan.id}`} className="btn-principal w-full">Voir mon prêt et mon échéancier</Link>}
         </div>
         <div className="space-y-6">

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { francs, identifiant, Refus, texte, traiter, type Etat } from "@/lib/action";
 import { auditer } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { envoyerCode, messageEnvoi, verifierCode } from "@/modules/auth/otp";
+import { verifierCode } from "@/modules/auth/otp";
 import { exiger } from "@/modules/auth/session";
 import { nouvelleReference } from "@/modules/comptabilite/grand-livre";
 import { deposer } from "@/modules/fichiers/stockage";
@@ -22,19 +22,9 @@ async function maRemise(id: string, agentId: string) {
   return d;
 }
 
-export async function envoyerCodeClient(_: Etat, f: FormData): Promise<Etat> {
-  const s = await exiger("espace.agent");
-  return traiter(f, z.object({ id: identifiant }), async ({ id }) => {
-    const d = await maRemise(id, s.user.id);
-    const e = await envoyerCode(d.loan.borrower.user, { objet: "CONFIRMATION_ESPECES", reference: d.id });
-    if (!e.ok) throw new Refus(messageEnvoi(e));
-    return "Code envoyé au client par e-mail. Demandez-le-lui après avoir compté l'argent ensemble.";
-  });
-}
-
 export async function remettreEspeces(_: Etat, f: FormData): Promise<Etat> {
   const s = await exiger("espace.agent");
-  return traiter(f, z.object({ id: identifiant, code: texte(6, 8, "Entrez le code reçu par le client.") }), async (v) => {
+  return traiter(f, z.object({ id: identifiant, code: texte(6, 8, "Entrez le code affiché dans l'espace du client.") }), async (v) => {
     const d = await maRemise(v.id, s.user.id);
     if (!(await verifierCode(d.loan.borrower.userId, { objet: "CONFIRMATION_ESPECES", reference: d.id }, v.code))) throw new Refus("Ce code n'est pas correct ou a expiré.", "code");
     const r = await db.$transaction((tx) => confirmerRemise(tx, v.id, { date: aujourdHui() }, s.user.id));
