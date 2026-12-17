@@ -37,8 +37,8 @@ try {
   const graves = ecarts.filter((t) => !["Session", "LoginHistory", "UsageCounter"].includes(t));
   if (graves.length) throw new Error(`La copie diffère de l'original : ${graves.join(", ")}. Relancez quand l'application est au repos.`);
   const cle = Buffer.from(hkdfSync("sha256", Buffer.from(process.env.ENCRYPTION_KEY, "hex"), "", "pret:fichiers:v1", 32));
-  const fichiers = await requete(base(temporaire), async (c) => (await c.query(`SELECT id, "storageKey" k, sha256 h FROM "StoredFile"`)).rows), illisibles = fichiers.filter((f) => {
-    try { const x = readFileSync(path.join(dossier, "documents", f.k)), d = createDecipheriv("aes-256-gcm", cle, x.subarray(0, 12), { authTagLength: 16 }).setAAD(Buffer.from(f.id)).setAuthTag(x.subarray(12, 28)); return createHash("sha256").update(Buffer.concat([d.update(x.subarray(28)), d.final()])).digest("hex") !== f.h; } catch { return true; }
+  const fichiers = await requete(base(temporaire), async (c) => (await c.query(`SELECT s.id, s."storageKey" k, s.sha256 h, c.data FROM "StoredFile" s LEFT JOIN "FileContent" c ON c."fileId"=s.id`)).rows), illisibles = fichiers.filter((f) => {
+    try { const x = f.data ?? readFileSync(path.join(dossier, "documents", f.k)), d = createDecipheriv("aes-256-gcm", cle, x.subarray(0, 12), { authTagLength: 16 }).setAAD(Buffer.from(f.id)).setAuthTag(x.subarray(12, 28)); return createHash("sha256").update(Buffer.concat([d.update(x.subarray(28)), d.final()])).digest("hex") !== f.h; } catch { return true; }
   });
   writeFileSync(`${fichier}.json`, JSON.stringify({ date: new Date().toISOString(), base: nom, tables: Object.fromEntries(Object.entries(b).map(([t, v]) => [t, Number(v.split(":")[0])])), documents: fichiers.length, illisibles: illisibles.map((f) => f.id) }, null, 1));
   console.log(`Sauvegarde vérifiée : ${fichier} (${Math.ceil(statSync(fichier).size / 1024)} Ko), ${Object.keys(b).length} tables identiques, ${fichiers.length - illisibles.length} document(s) lisible(s) sur ${fichiers.length}.`);

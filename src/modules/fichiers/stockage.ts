@@ -8,6 +8,8 @@ export const TAILLE_MAX = 8 * 1024 * 1024;
 const PAR_JOUR = 40;
 const ACCEPTES = { document: /^(image\/|application\/pdf)/, publication: /^(image|video)\// };
 
+/** STOCKAGE=base : le contenu chiffré va dans PostgreSQL, car certains hébergeurs effacent leur disque à chaque redémarrage. */
+const enBase = () => process.env.STOCKAGE === "base";
 const racine = () => {
   const d = process.env.STORAGE_DIR;
   if (!d) throw new Error("STORAGE_DIR n'est pas configuré.");
@@ -48,22 +50,25 @@ export async function deposer<T>(ownerId: string, f: unknown, champ: string, sui
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", cle(), iv).setAAD(Buffer.from(id));
   const corps = Buffer.concat([c.update(clair), c.final()]);
-  const destination = chemin(storageKey);
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, Buffer.concat([iv, c.getAuthTag(), corps]), { flag: "wx" });
+  const chiffre = Buffer.concat([iv, c.getAuthTag(), corps]), destination = enBase() ? null : chemin(storageKey);
+  if (destination) {
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, chiffre, { flag: "wx" });
+  }
   try {
     return await db.$transaction(async (tx) => {
-      await tx.storedFile.create({ data: { id, ownerId, storageKey, originalName: path.basename(f.name.replace(/[\u0000-\u001f"\\/]/g, "_")).slice(0, 120) || "fichier", mimeType, sizeBytes: clair.length, sha256: createHash("sha256").update(clair).digest("hex") } });
+      await tx.storedFile.create({ data: { id, ownerId, storageKey, originalName: path.basename(f.name.replace(/[\u0000-\u001f"\\/]/g, "_")).slice(0, 120) || "fichier", mimeType, sizeBytes: clair.length, sha256: createHash("sha256").update(clair).digest("hex"), ...(!destination && { content: { create: { data: chiffre } } }) } });
       return suite(tx, id);
     });
   } catch (e) {
-    await rm(destination, { force: true });
+    if (destination) await rm(destination, { force: true });
     throw e;
   }
 }
 
 export async function ouvrir(f: { id: string; storageKey: string }): Promise<Buffer> {
-  const b = await readFile(chemin(f.storageKey));
+  const emplacement = chemin(f.storageKey), contenu = await db.fileContent.findUnique({ where: { fileId: f.id } });
+  const b = contenu ? Buffer.from(contenu.data) : await readFile(emplacement);
   const d = createDecipheriv("aes-256-gcm", cle(), b.subarray(0, 12), { authTagLength: 16 }).setAAD(Buffer.from(f.id)).setAuthTag(b.subarray(12, 28));
   return Buffer.concat([d.update(b.subarray(28)), d.final()]);
 }

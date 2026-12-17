@@ -446,8 +446,16 @@ model StoredFile {
   debtAcks           DebtAcknowledgment[]
   disbursementProofs Disbursement[]
   publicationMedia   Publication[]
+  content            FileContent?
 
   @@index([ownerId])
+}
+
+/// Contenu chiffré, quand STOCKAGE=base (hébergeur sans disque permanent).
+model FileContent {
+  fileId String     @id @db.Uuid
+  data   Bytes
+  file   StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
 }
 
 model IdentityDocument {
