@@ -10,7 +10,7 @@ import { dechiffrer } from "@/lib/chiffrement";
 import { enDate, enDateHeure, fcfa } from "@/lib/format";
 import { clientCourant } from "@/modules/auth/client";
 import { annulerMaDemande, choisirReception, renvoyerDossier } from "@/modules/demandes/actions";
-import { derniersDocuments } from "@/modules/demandes/etude";
+import { derniersDocuments, PIECES_FACULTATIVES, PIECES_OBLIGATOIRES } from "@/modules/demandes/etude";
 import { CANAUX, CRENEAUX, MODES, options } from "@/modules/demandes/libelles";
 import { Signature } from "./signature";
 
@@ -48,8 +48,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
           <section className="carte"><h2 className="text-xl">Où en est ma demande ?</h2><p className="mt-2">{SUIVI[d.status]}</p>{note && <p className="mt-3 rounded-lg bg-or-pale p-4">{note}</p>}</section>
-          {d.status === "DOCUMENTS_A_COMPLETER" && <><MesDocuments documents={docs} types={["CNI_RECTO", "CNI_VERSO"]} facultatifs={["PHOTO_PROFIL", "JUSTIFICATIF_DOMICILE", "DOCUMENT_PROFESSIONNEL"]} /><section className="carte"><Formulaire action={renvoyerDossier} fixe={{ id }} bouton="J'ai terminé, renvoyer mon dossier" /></section></>}
-          {t && !["ANNULE"].includes(d.status) && <section className="carte"><h2 className="text-xl">Mon offre</h2><Donnees lignes={[["Montant accordé", fcfa(d.loan!.principal)], ["Intérêts", fcfa(t.totalInterest)], ...(t.discountAmount.gt(0) ? [["Réduction client fidèle, déjà déduite", fcfa(t.discountAmount)]] as const : []), ["Durée", `${t.durationMonths} mois`], ["Remboursement", MODES[t.repaymentMode]]]} /></section>}
+          {d.status === "DOCUMENTS_A_COMPLETER" && <><MesDocuments documents={docs} types={PIECES_OBLIGATOIRES} facultatifs={PIECES_FACULTATIVES} /><section className="carte"><Formulaire action={renvoyerDossier} fixe={{ id }} bouton="J'ai terminé, renvoyer mon dossier" /></section></>}
+          {t && !["ANNULE"].includes(d.status) && <section className="carte"><h2 className="text-xl">Mon offre</h2><Donnees lignes={[["Montant accordé", fcfa(d.loan!.principal)], ["Intérêts", fcfa(t.totalInterest)], ...(t.discountAmount.gt(0) ? [["Réduction, déjà déduite", fcfa(t.discountAmount)]] as const : []), ["Durée", `${t.durationMonths} mois`], ["Remboursement", MODES[t.repaymentMode]]]} /></section>}
           {choix && <section><h2 className="mb-3 text-xl">{d.status === "APPROUVE" ? "Comment souhaitez-vous recevoir votre argent ?" : "Changer de moyen de réception"}</h2>{remise && <p className="mb-3">Choix actuel : {CANAUX[remise.channel]}.</p>}{formulaires}</section>}
           {d.status === "CONTRAT_A_SIGNER" && <section className="carte"><h2 className="text-xl">Lire et signer</h2><ul className="my-4 space-y-2">{textes.map(([cid, nom]) => <li key={cid}><Link href={`/contrats/${cid}`} className="lien">Lire : {nom.toLowerCase()}</Link></li>)}</ul><Signature id={id} /></section>}
           {d.status !== "CONTRAT_A_SIGNER" && textes.length > 0 && <section className="carte"><h2 className="text-xl">Mes documents signés</h2><ul className="mt-3 divide-y divide-trait">{textes.map(([cid, nom, s]) => <li key={cid} className="flex items-center justify-between gap-3 py-3"><Link href={`/contrats/${cid}`} className="lien">{nom}</Link><Statut code={s} /></li>)}</ul></section>}

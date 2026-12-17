@@ -7,7 +7,7 @@ import { db, type Tx } from "@/lib/db";
 import { fcfa, pourcent } from "@/lib/format";
 import { estPays, normaliserTelephone, PAYS } from "@/lib/telephone";
 import { hacher } from "@/modules/auth/mot-de-passe";
-import { ROLES } from "@/modules/auth/permissions";
+import { POUVOIRS, ROLES, type Pouvoir } from "@/modules/auth/permissions";
 import { nouvelleReference } from "@/modules/comptabilite/grand-livre";
 import { definir, OperationRefusee, type Definition } from "./definition";
 import { OPERATIONS_FINANCIERES } from "./financieres";
@@ -39,12 +39,12 @@ const interet = z.object({
   .refine((v) => Number(v.montantMin) <= Number(v.montantMax), { path: ["montantMax"], message: "Le montant maximal doit dépasser le minimal." });
 
 const CONDITIONS = ["recommandation", "garantie", "dette", "super"] as const;
-const NOM_CONDITION = { recommandation: "recommandation", garantie: "garantie", dette: "reconnaissance de dette", super: "accord du super administrateur" };
+const NOM_CONDITION = { recommandation: "recommandation ou garantie", garantie: "garantie obligatoire", dette: "reconnaissance de dette", super: "accord du super administrateur" };
 const tranches = z.object({ limite1: entier(1, 1e9), limite2: entier(1, 1e9), t1: liste(CONDITIONS), t2: liste(CONDITIONS), t3: liste(CONDITIONS) })
   .refine((v) => Number(v.limite1) < Number(v.limite2), { path: ["limite2"], message: "La deuxième limite doit dépasser la première." });
 
 const BORNES: Partial<Record<keyof typeof PARAMETRES, [number, number]>> = {
-  "session.inactivite_minutes": [5, 120], "session.avertissement_minutes": [1, 15], "otp.parrainage_minutes": [5, 1440], "parrainage.codes_par_jour": [1, 200], "connexion.essais_max": [3, 10], "connexion.blocage_minutes": [5, 1440],
+  "session.inactivite_minutes": [5, 120], "session.avertissement_minutes": [1, 15], "otp.parrainage_minutes": [5, 1440], "parrainage.codes_par_jour": [1, 200], "parrainage.remise_pourcent": [0, 100], "connexion.essais_max": [3, 10], "connexion.blocage_minutes": [5, 1440],
 };
 const general = z.object(Object.fromEntries(Object.keys(PARAMETRES).map((k) => {
   const b = BORNES[k as keyof typeof PARAMETRES];
@@ -52,7 +52,7 @@ const general = z.object(Object.fromEntries(Object.keys(PARAMETRES).map((k) => {
 })) as unknown as Record<keyof typeof PARAMETRES, z.ZodType<string>>).refine((v) => Number(v["session.avertissement_minutes"]) < Number(v["session.inactivite_minutes"]), { path: ["session.avertissement_minutes"], message: "L'avertissement doit précéder la déconnexion." });
 
 const nom = z.string().trim().min(2, "2 caractères au moins.").max(80);
-const CODES_ROLE = Object.keys(ROLES) as [RoleCode, ...RoleCode[]];
+const CODES_ROLE = Object.keys(ROLES) as [RoleCode, ...RoleCode[]], CODES_POUVOIR = Object.keys(POUVOIRS) as [Pouvoir, ...Pouvoir[]];
 const compte = z.object({ nom, prenom: nom, telephone: z.string().trim().max(40), email: z.email("Cette adresse e-mail ne semble pas correcte.").max(200).toLowerCase(), ville: nom, quartier: nom, role: z.enum(["SUPER_ADMIN", "ADMIN", "AGENT", "PARRAIN"]) });
 
 // ───────── Aides d'exécution ─────────
@@ -159,9 +159,31 @@ export const OPERATIONS = {
       const roles = v.roles as RoleCode[];
       await tx.userRole.deleteMany({ where: { userId: v.userId, roleCode: { notIn: roles } } });
       await tx.userRole.createMany({ data: roles.map((roleCode) => ({ userId: v.userId, roleCode })), skipDuplicates: true });
+      // Les pouvoirs confiés accompagnent le rôle d'administrateur : ils disparaissent avec lui.
+      if (!roles.includes("ADMIN")) await tx.userPermission.deleteMany({ where: { userId: v.userId } });
       await profilsPour(tx, v.userId, roles);
       await fermer(tx, v.userId, "roles_modifies");
       await verifierProprietaire(tx);
+    },
+  }),
+  compte_pouvoirs: definir({
+    titre: "Confier ou retirer des pouvoirs à un administrateur", schema: z.object({ userId: z.uuid(), pouvoirs: liste(CODES_POUVOIR) }), cible: (v) => v.userId,
+    resume: async (v) => [await qui(v.userId), v.pouvoirs.length ? `Pouvoirs confiés : ${(v.pouvoirs as Pouvoir[]).map((p) => POUVOIRS[p].label).join(", ")}` : "Tous les pouvoirs supplémentaires sont retirés"],
+    async executer(tx, v, auteurId) {
+      await cibleAutorisee(tx, v.userId, auteurId);
+      const actuels = (await tx.userRole.findMany({ where: { userId: v.userId } })).map((r) => r.roleCode);
+      if (!actuels.includes("ADMIN") || actuels.includes("SUPER_ADMIN")) throw new OperationRefusee("Les pouvoirs se confient à un administrateur. Donnez-lui d'abord ce rôle.");
+      const choisis = new Set(v.pouvoirs as Pouvoir[]), roles = new Set(actuels), droits: string[] = [];
+      for (const [k, p] of Object.entries(POUVOIRS) as [Pouvoir, (typeof POUVOIRS)[Pouvoir]][]) {
+        if ("permission" in p) { if (choisis.has(k)) droits.push(p.permission); } else if (choisis.has(k)) roles.add(p.role); else roles.delete(p.role);
+      }
+      await tx.userRole.deleteMany({ where: { userId: v.userId, roleCode: { notIn: [...roles] } } });
+      await tx.userRole.createMany({ data: [...roles].map((roleCode) => ({ userId: v.userId, roleCode })), skipDuplicates: true });
+      await tx.userPermission.deleteMany({ where: { userId: v.userId, permissionCode: { notIn: droits } } });
+      await tx.userPermission.createMany({ data: droits.map((permissionCode) => ({ userId: v.userId, permissionCode, grantedById: auteurId })), skipDuplicates: true });
+      await profilsPour(tx, v.userId, [...roles]);
+      // La personne se reconnecte : un pouvoir retiré cesse tout de suite.
+      await fermer(tx, v.userId, "pouvoirs_modifies");
     },
   }),
   compte_statut: definir({

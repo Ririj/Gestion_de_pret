@@ -13,5 +13,16 @@ const MENU: { titre?: string; liens: LienAdmin[] }[] = [
   { titre: "Contrôle", liens: [l("rapports", "Rapports", "ChartNoAxesCombined"), l("grand-livre", "Grand livre", "ScrollText"), l("utilisateurs", "Utilisateurs", "UserCog", "utilisateurs.consulter"), l("validations", "Validations", "BadgeCheck", "configuration.gerer"), l("parametres", "Paramètres", "Cog", "configuration.gerer"), l("audit", "Journal d'audit", "ScrollText", "audit.consulter")] },
 ];
 
-export const menuAdmin = (permissions: Set<string>): Groupe[] =>
-  MENU.map((g) => ({ titre: g.titre, liens: g.liens.filter((x) => !x.permission || permissions.has(x.permission)).map(({ permission: _, ...x }) => x) }));
+/** Passage d'un espace à l'autre, pour une personne qui cumule plusieurs rôles. */
+const ESPACES: (Lien & { permission: Permission })[] = [
+  { href: "/admin", texte: "Administration", icone: "House", permission: "espace.admin" }, { href: "/agent", texte: "Espace agent", icone: "HandCoins", permission: "espace.agent" }, { href: "/parrain", texte: "Espace recommandeur", icone: "KeyRound", permission: "espace.parrain" },
+];
+export function autresEspaces(permissions: Set<string>, ici: string): Groupe[] {
+  const liens = ESPACES.filter((x) => x.href !== ici && permissions.has(x.permission)).map(({ permission: _, ...x }) => x);
+  return liens.length ? [{ titre: "Mes autres espaces", liens }] : [];
+}
+
+export const menuAdmin = (permissions: Set<string>): Groupe[] => {
+  const [accueil, ...suite] = MENU.map((g) => ({ titre: g.titre, liens: g.liens.filter((x) => !x.permission || permissions.has(x.permission)).map(({ permission: _, ...x }) => x) }));
+  return [accueil!, ...autresEspaces(permissions, "/admin"), ...suite];
+};

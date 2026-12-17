@@ -5,17 +5,18 @@ import { fcfa } from "@/lib/format";
 import { soldeDe } from "@/modules/comptabilite/grand-livre";
 import { fideliteDe } from "@/modules/fidelite/fidelite";
 import { INCLURE_PRET, situation } from "@/modules/prets/calcul";
-import { DOCUMENTS, type CodeDocument } from "./libelles";
+import { DOCUMENTS, garantieNecessaire, type CodeDocument } from "./libelles";
 
 /** La tranche dépend de la dette totale : elle inclut le capital des prêts en cours. */
 export const trancheDe = (total: Valeur, tranches: LoanTier[]) =>
   [...tranches].sort((a, b) => a.position - b.position).find((t) => t.maxAmount === null || m(total).lte(m(t.maxAmount)));
 
-export const PIECES_OBLIGATOIRES: CodeDocument[] = ["CNI_RECTO", "CNI_VERSO"];
+export const PIECES_OBLIGATOIRES: CodeDocument[] = ["CNI_RECTO", "CNI_VERSO", "PHOTO_PROFIL"];
+export const PIECES_FACULTATIVES: CodeDocument[] = ["JUSTIFICATIF_DOMICILE", "DOCUMENT_PROFESSIONNEL"];
 
 /** Dernier envoi de chaque type de document. */
 export async function derniersDocuments(tx: Tx | typeof db, borrowerId: string) {
-  const docs = await tx.identityDocument.findMany({ where: { borrowerId }, orderBy: { createdAt: "desc" } });
+  const docs = await tx.identityDocument.findMany({ where: { borrowerId }, orderBy: { createdAt: "desc" }, include: { file: { select: { mimeType: true } } } });
   return new Map((Object.keys(DOCUMENTS) as CodeDocument[]).flatMap((t) => { const d = docs.find((x) => x.type === t); return d ? [[t, d] as const] : []; }));
 }
 
@@ -46,17 +47,19 @@ export async function etudier(tx: Tx | typeof db, id: string, montantAccorde?: n
   const retenues = d.guarantees.filter((g) => g.status === "ACCEPTEE" || g.status === "CONSERVEE");
   const valeur = somme(retenues.map((g) => m(g.estimatedValue ?? 0)));
   const manque = PIECES_OBLIGATOIRES.filter((t) => documents.get(t)?.status !== "VALIDE");
+  const recommande = Boolean(parrainage || d.referralWaiverNote), garantieRequise = garantieNecessaire(tranche, recommande);
+  const parQui = parrainage ? `Par ${parrainage.referrer.user.firstName} ${parrainage.referrer.user.lastName}` : `Dérogation : ${d.referralWaiverNote}`, bien = `Garantie acceptée, valeur estimée : ${fcfa(valeur)}`;
   const conditions: Condition[] = [
-    { code: "identite", libelle: "Identité vérifiée", ok: manque.length === 0, detail: manque.length ? `À valider : ${manque.map((t) => DOCUMENTS[t].toLowerCase()).join(" ; ")}` : "Recto et verso validés" },
+    { code: "identite", libelle: "Identité vérifiée", ok: manque.length === 0, detail: manque.length ? `À valider : ${manque.map((t) => DOCUMENTS[t].toLowerCase()).join(" ; ")}` : "Carte et photo du visage validées" },
     { code: "email", libelle: "Adresse e-mail confirmée", ok: Boolean(d.borrower.user.emailVerifiedAt), detail: d.borrower.user.emailVerifiedAt ? "Confirmée par code" : "Le client n'a pas confirmé son adresse" },
-    ...(tranche?.requiresReferral ? [{ code: "recommandation" as const, libelle: "Recommandation authentifiée", ok: Boolean(parrainage || d.referralWaiverNote), detail: parrainage ? `Par ${parrainage.referrer.user.firstName} ${parrainage.referrer.user.lastName}` : d.referralWaiverNote ? `Dérogation : ${d.referralWaiverNote}` : "Absente. Seul un super administrateur peut accorder une dérogation" }] : []),
-    ...(tranche?.requiresGuarantee ? [{ code: "garantie" as const, libelle: "Garantie acceptée et évaluée", ok: retenues.length > 0, detail: retenues.length ? `Valeur estimée : ${fcfa(valeur)}` : "Aucune garantie acceptée" }] : []),
+    ...(tranche?.requiresGuarantee ? [{ code: "garantie" as const, libelle: "Garantie acceptée et évaluée", ok: retenues.length > 0, detail: retenues.length ? `Valeur estimée : ${fcfa(valeur)}` : "Aucune garantie acceptée. Pour ce montant, elle est demandée même avec une recommandation" }]
+      : tranche?.requiresReferral ? [{ code: "recommandation" as const, libelle: "Recommandation, ou garantie acceptée", ok: recommande || retenues.length > 0, detail: recommande ? parQui : retenues.length ? bien : "Ni recommandation ni garantie acceptée. Seul un super administrateur peut accorder une dérogation" }] : []),
   ];
   const e = regle && montant.gt(0) && d.repaymentMode ? calculerEcheancier({ capital: montant, taux: regle.rate, modeInteret: regle.mode, modeRemboursement: d.repaymentMode, dureeMois: mois, dateDepart: new Date(), tauxRemise: fidelite.tauxRemise }) : null;
   const situations = prets.map((p) => situation(p));
   const retards = situations.flatMap((s) => s.echeances.filter((x) => x.joursRetard > 0 || s.remboursements.some((r) => r.paidAt && r.allocations.some((a) => a.scheduleId === x.id && Number(a.principal) + Number(a.interest) > 0) && r.paidAt.getTime() >= x.date.getTime() + 86_400_000))).length;
   return {
-    demande: d, fidelite, montant, mois, tranche, conditions, complet: conditions.every((c) => c.ok), dette: detteActuelle, parrainage, documents, valeurGaranties: valeur, echeancier: e,
+    demande: d, fidelite, montant, mois, tranche, conditions, garantieRequise, complet: conditions.every((c) => c.ok), dette: detteActuelle, parrainage, documents, valeurGaranties: valeur, echeancier: e,
     disponible: caisse.plus(orange).minus(promis), soldes: situations.filter((s) => s.statut === "SOLDE").length, actifs: situations.filter((s) => s.statut === "ACTIF").length, retards,
   };
 }

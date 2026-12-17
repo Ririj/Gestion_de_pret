@@ -16,7 +16,7 @@ const CONTRAT = "Les prêts déjà créés gardent leurs conditions.";
 
 async function formulaire(section: string): Promise<Formulaire | null> {
   const { interet: i, penalite: p, remise: r, tranches: t } = await reglesActives();
-  const conditions: [string, string][] = [["recommandation", "Recommandation"], ["garantie", "Garantie"], ["dette", "Reconnaissance de dette"], ["super", "Accord du super administrateur"]];
+  const conditions: [string, string][] = [["recommandation", "Recommandation, ou garantie à défaut"], ["garantie", "Garantie obligatoire, même avec une recommandation"], ["dette", "Reconnaissance de dette"], ["super", "Accord du super administrateur"]];
   switch (section) {
     case "interet": return { titre: "Intérêts", intro: CONTRAT, champs: [
       { nom: "taux", libelle: "Taux", suffixe: "%", type: "nombre" }, { nom: "mode", libelle: "Mode de calcul", type: "choix", options: [["FORFAITAIRE", "Forfait pour toute la durée"], ["PERIODIQUE", "Par mois, sur le capital initial"], ["CAPITAL_RESTANT", "Par mois, sur le capital restant"]] },
@@ -28,7 +28,7 @@ async function formulaire(section: string): Promise<Formulaire | null> {
     case "fidelite": return { titre: "Réduction de fidélité", intro: CONTRAT, champs: [{ nom: "taux", libelle: "Réduction sur les intérêts", suffixe: "%", type: "nombre" }, { nom: "score", libelle: "Score minimal", suffixe: "sur 100", type: "nombre" }, { nom: "prets", libelle: "Prêts soldés, au minimum", type: "nombre" }], valeurs: r ? { taux: pct(r.rate), score: String(r.minScore), prets: String(r.minSettledLoans) } : {} };
     case "tranches": {
       const c = (x?: (typeof t)[number]) => (x ? [x.requiresReferral && "recommandation", x.requiresGuarantee && "garantie", x.requiresDebtAcknowledgment && "dette", x.requiresSuperAdmin && "super"].filter((y): y is string => Boolean(y)) : []);
-      return { titre: "Tranches de prêt", intro: "L'identité vérifiée et l'étude du dossier restent toujours obligatoires.", champs: [{ nom: "limite1", libelle: "La première tranche va jusqu'à", suffixe: "F", type: "nombre" }, { nom: "t1", libelle: "Conditions de la première tranche", type: "cases", options: conditions }, { nom: "limite2", libelle: "La deuxième tranche va jusqu'à", suffixe: "F", type: "nombre" }, { nom: "t2", libelle: "Conditions de la deuxième tranche", type: "cases", options: conditions }, { nom: "t3", libelle: "Conditions au-delà", type: "cases", options: conditions }], valeurs: { limite1: brut(t[0]?.maxAmount), limite2: brut(t[1]?.maxAmount), t1: c(t[0]), t2: c(t[1]), t3: c(t[2]) } };
+      return { titre: "Tranches de prêt", intro: "L'identité vérifiée et l'étude du dossier restent toujours obligatoires. Le plafond sans garantie est la limite de la dernière tranche qui accepte une recommandation.", champs: [{ nom: "limite1", libelle: "La première tranche va jusqu'à", suffixe: "F", type: "nombre" }, { nom: "t1", libelle: "Conditions de la première tranche", type: "cases", options: conditions }, { nom: "limite2", libelle: "La deuxième tranche va jusqu'à", suffixe: "F", type: "nombre" }, { nom: "t2", libelle: "Conditions de la deuxième tranche", type: "cases", options: conditions }, { nom: "t3", libelle: "Conditions au-delà", type: "cases", options: conditions }], valeurs: { limite1: brut(t[0]?.maxAmount), limite2: brut(t[1]?.maxAmount), t1: c(t[0]), t2: c(t[1]), t3: c(t[2]) } };
     }
     case "general": {
       const v = await lireParametres();

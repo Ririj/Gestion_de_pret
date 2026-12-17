@@ -20,7 +20,7 @@ import { reglesActives, reglesSimulateur } from "@/modules/prets/regles";
 import { annuler, demandeEnCours } from "./decision";
 import { estSaisie, relire, reponses, schemas } from "./etapes";
 import { derniersDocuments, detteDe, PIECES_OBLIGATOIRES, trancheDe } from "./etude";
-import { CRENEAUX, DOCUMENTS, GARANTIES, OBJETS, type CodeDocument } from "./libelles";
+import { CRENEAUX, DOCUMENTS, GARANTIES, garantieNecessaire, OBJETS, type CodeDocument } from "./libelles";
 import { changerStatut, verrouillerDemande } from "./statuts";
 
 const actualiser = () => revalidatePath("/client", "layout");
@@ -97,7 +97,7 @@ export async function envoyerDocument(_: Etat, f: FormData): Promise<Etat> {
   const s = await clientCourant();
   return traiter(f, z.object({ type: z.enum(Object.keys(DOCUMENTS) as [CodeDocument, ...CodeDocument[]]) }), async ({ type }) => {
     if ((await derniersDocuments(db, s.borrower.id)).get(type)?.status === "VALIDE") throw new Refus("Ce document est déjà validé.");
-    await deposer(s.user.id, f.get("fichier"), "fichier", (tx, fileId) => tx.identityDocument.create({ data: { borrowerId: s.borrower.id, fileId, type } }));
+    await deposer(s.user.id, f.get("fichier"), "fichier", (tx, fileId) => tx.identityDocument.create({ data: { borrowerId: s.borrower.id, fileId, type } }), type === "PHOTO_PROFIL" ? "portrait" : "document");
     actualiser();
     return "Document reçu. Il sera vérifié par une personne de l'équipe.";
   });
@@ -138,7 +138,8 @@ async function verifierPieces(tx: Tx, borrowerId: string, demandeId: string, mon
   if (manque.length) throw new Refus(`Document à envoyer : ${manque.map((t) => DOCUMENTS[t].toLowerCase()).join(" ; ")}.`);
   const { tranches } = await reglesActives();
   const tranche = trancheDe((await detteDe(tx, borrowerId, demandeId)).plus(montant), tranches);
-  if (tranche?.requiresGuarantee && (await tx.guarantee.count({ where: { applicationId: demandeId, status: { in: ["A_VERIFIER", "EN_ATTENTE", "ACCEPTEE", "CONSERVEE"] } } })) === 0) throw new Refus("Pour ce montant, ajoutez au moins une garantie.");
+  const x = await tx.loanApplication.findUniqueOrThrow({ where: { id: demandeId } }), recommande = Boolean(x.referralWaiverNote) || (await tx.referralOtp.count({ where: { usedByBorrowerId: borrowerId } })) > 0;
+  if (garantieNecessaire(tranche, recommande) && (await tx.guarantee.count({ where: { applicationId: demandeId, status: { in: ["A_VERIFIER", "EN_ATTENTE", "ACCEPTEE", "CONSERVEE"] } } })) === 0) throw new Refus(tranche!.requiresGuarantee ? "Pour ce montant, ajoutez au moins une garantie." : "Ajoutez une garantie, ou entrez le code d'une personne qui vous recommande.");
 }
 
 export async function soumettreDemande(_: Etat, f: FormData): Promise<Etat> {

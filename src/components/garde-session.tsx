@@ -15,8 +15,10 @@ export function GardeSession({ resteMs, avertissementMs }: { resteMs: number; av
 
   const synchroniser = useCallback(async (method: "GET" | "POST") => {
     try {
-      const r = await fetch("/api/session", { method, cache: "no-store" });
-      const { resteMs: reste } = (await r.json()) as { resteMs: number | null };
+      const lire = async (m: "GET" | "POST") => ((await (await fetch("/api/session", { method: m, cache: "no-store" })).json()) as { resteMs: number | null }).resteMs;
+      let reste = await lire(method);
+      // La session vient peut-être d'être renouvelée (second facteur, mot de passe) : on revérifie avec le nouveau jeton.
+      if (reste === null) { await new Promise((ok) => setTimeout(ok, 1500)); reste = await lire("GET"); }
       if (reste === null) return window.location.assign("/connexion?motif=expiree");
       echeance.current = Date.now() + reste;
       if (reste > avertissementMs) dialogue.current?.close();

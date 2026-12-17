@@ -24,8 +24,9 @@ export async function soumettreOperation(_: EtatOperation, f: FormData): Promise
   const s = await exigerCompte();
   const action = String(f.get("_operation") ?? "");
   if (!estOperation(action)) return { message: "Opération inconnue." };
-  await exiger(OPERATIONS[action].permission ?? "configuration.gerer");
-  const proprietaire = s.permissions.has("configuration.gerer");
+  const proprietaire = s.permissions.has("configuration.gerer"), { delegation } = OPERATIONS[action];
+  const delegue = !proprietaire && Boolean(delegation && s.permissions.has(delegation));
+  if (!delegue) await exiger(OPERATIONS[action].permission ?? "configuration.gerer");
   const brut = lireFormulaire(f);
   const motif = propre(String(f.get("_motif") ?? "").trim().slice(0, 500));
   const definition = OPERATIONS[action];
@@ -45,14 +46,14 @@ export async function soumettreOperation(_: EtatOperation, f: FormData): Promise
   try {
     const attente = await db.$transaction(async (tx) => {
       const autres = await tx.user.count({ where: { id: { not: s.user.id }, status: "ACTIF", totpEnabledAt: { not: null }, roles: { some: { roleCode: "SUPER_ADMIN" } } } });
-      // Un administrateur demande ; seul un super administrateur décide.
-      if (!proprietaire || (autres > 0 && !definition.urgente?.(r.data))) {
+      // Un administrateur demande ; le super administrateur décide, sauf pour un pouvoir qu'il lui a confié.
+      if (!delegue && (!proprietaire || (autres > 0 && !definition.urgente?.(r.data)))) {
         const d = await tx.approvalRequest.create({ data: base });
         await auditer({ auteur: s.user.id, action: `${action}.demande`, type: "ApprovalRequest", id: d.id, details: { motif }, ip }, tx);
         return true;
       }
       await appliquer(tx, action, r.data, s.user.id, motif);
-      const d = await tx.approvalRequest.create({ data: { ...base, status: "APPROUVEE", decidedById: s.user.id, decidedAt: new Date(), decisionNote: autres > 0 ? "Mesure urgente" : "Seul super administrateur : confirmée par second facteur" } });
+      const d = await tx.approvalRequest.create({ data: { ...base, status: "APPROUVEE", decidedById: s.user.id, decidedAt: new Date(), decisionNote: delegue ? "Pouvoir confié par le super administrateur, confirmé par second facteur" : autres > 0 ? "Mesure urgente" : "Seul super administrateur : confirmée par second facteur" } });
       await auditer({ auteur: s.user.id, action: `${action}.applique`, type: "ApprovalRequest", id: d.id, details: { motif, valeurs: payload }, ip }, tx);
       return false;
     });

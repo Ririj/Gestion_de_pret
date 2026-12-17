@@ -12,6 +12,6 @@ export async function notifierUneFois(tx: Tx | typeof db, userId: string, title:
 
 /** Prévient les membres de l'équipe qui ont ce droit, sauf le client concerné. */
 export async function notifierEquipe(tx: Tx, permissionCode: Permission, title: string, body: string, href: string, sauf?: string) {
-  const equipe = await tx.user.findMany({ where: { status: "ACTIF", id: { not: sauf }, roles: { some: { role: { permissions: { some: { permissionCode } } } } } }, select: { id: true } });
+  const equipe = await tx.user.findMany({ where: { status: "ACTIF", id: { not: sauf }, OR: [{ roles: { some: { role: { permissions: { some: { permissionCode } } } } } }, { powers: { some: { permissionCode } } }] }, select: { id: true } });
   for (const u of equipe) await notifierUneFois(tx, u.id, title, body, href);
 }

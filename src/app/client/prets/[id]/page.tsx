@@ -23,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <section className="carte">
           <p className="text-sourdine">Total restant à payer</p><p className="montant text-4xl font-extrabold text-foret">{fcfa(p.totalRestant)}</p>
           <div className="mt-4"><Donnees lignes={[
-            ["Capital initial", fcfa(p.capital)], ["Intérêts", fcfa(p.interets)], ...(c?.discountAmount.gt(0) ? [["Réduction client fidèle, déjà déduite", fcfa(c.discountAmount)]] as const : []), ["Total du contrat", fcfa(p.totalContractuel)], ["Capital restant", fcfa(p.capitalRestant)], ["Intérêts restants", fcfa(p.interetsRestants)],
+            ["Capital initial", fcfa(p.capital)], ["Intérêts", fcfa(p.interets)], ...(c?.discountAmount.gt(0) ? [["Réduction, déjà déduite", fcfa(c.discountAmount)]] as const : []), ["Total du contrat", fcfa(p.totalContractuel)], ["Capital restant", fcfa(p.capitalRestant)], ["Intérêts restants", fcfa(p.interetsRestants)],
             ["Pénalités", fcfa(p.penalites)], ...(p.interetsAnnules.gt(0) ? [["Intérêts annulés", fcfa(p.interetsAnnules)]] as const : []), ...(solder ? [["Pour tout solder aujourd'hui", fcfa(solder.total)]] as const : []), ["Argent reçu le", enDate(p.decaisseLe)], ["Fin prévue", enDate(p.finPrevue)],
             ...(c ? [["Taux du contrat", `${pourcent(c.interestRate)}${c.interestMode === "FORFAITAIRE" ? " pour toute la durée" : " par mois"}`], ["Équivalent en taux annuel", pourcent(c.annualRate)]] as const : []),
           ]} /></div>

@@ -7,4 +7,12 @@ export const OBJETS = { COMMERCE: "Commerce ou stock", EQUIPEMENT: "Outillage ou
 export const MODES = { MENSUALITES: "Chaque mois", IN_FINE: "En une fois, à la fin" } as const;
 export const CANAUX = { ORANGE_MONEY: "Orange Money", ESPECES: "Espèces" } as const;
 export const CRENEAUX = { MATIN: "Le matin", MIDI: "Entre 12 h et 14 h", APRES_MIDI: "L'après-midi", SOIR: "En fin de journée" } as const;
+/**
+ * Ce qu'une tranche exige en plus de l'identité et de l'étude. « recommandation » veut dire : une recommandation, ou à défaut une garantie acceptée.
+ * « garantie » l'emporte : le bien est alors demandé même avec une recommandation.
+ */
+export const exigencesDe = (t: { requiresReferral: boolean; requiresGuarantee: boolean; requiresDebtAcknowledgment: boolean; requiresSuperAdmin?: boolean }) =>
+  [t.requiresGuarantee ? "garantie acceptée, même avec une recommandation" : t.requiresReferral && "recommandation, ou garantie acceptée", t.requiresDebtAcknowledgment && "reconnaissance de dette", t.requiresSuperAdmin && "accord du super administrateur"].filter((x): x is string => Boolean(x));
+/** Sans recommandation, la garantie la remplace. */
+export const garantieNecessaire = (t: { requiresReferral: boolean; requiresGuarantee: boolean } | undefined, recommande: boolean) => Boolean(t && (t.requiresGuarantee || (t.requiresReferral && !recommande)));
 export const options = <T extends Record<string, string>>(x: T) => Object.entries(x) as [keyof T & string, string][];

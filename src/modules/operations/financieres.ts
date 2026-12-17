@@ -29,7 +29,7 @@ async function sortieCouverte(tx: Tx, code: "CAISSE" | "ORANGE_MONEY", montant: 
 
 export const OPERATIONS_FINANCIERES = {
   correction_paiement: definir({
-    titre: "Annuler un paiement confirmé par erreur", permission: "corrections.demander", schema: z.object({ paiement: identifiant }), cible: (v) => v.paiement, beneficiaire: (tx, v) => duPret(tx, { repayments: { some: { id: v.paiement } } }),
+    titre: "Annuler un paiement confirmé par erreur", permission: "corrections.demander", delegation: "corrections.valider", schema: z.object({ paiement: identifiant }), cible: (v) => v.paiement, beneficiaire: (tx, v) => duPret(tx, { repayments: { some: { id: v.paiement } } }),
     async resume(v) {
       const r = await db.repayment.findUnique({ where: { id: v.paiement }, include: { loan: { include: QUI } } });
       return r ? [`Paiement ${r.reference} de ${fcfa(r.amount)}, du ${enDate(r.paidAt)}`, `${nom(r.loan.borrower)}, prêt ${r.loan.reference}`, "Une opération inverse est ajoutée. L'opération d'origine reste visible."] : ["Paiement introuvable"];
@@ -37,7 +37,7 @@ export const OPERATIONS_FINANCIERES = {
     executer: (tx, v, auteur, motif) => corrigerPaiement(tx, v.paiement, motif, auteur),
   }),
   correction_remise: definir({
-    titre: "Annuler une remise enregistrée par erreur", permission: "corrections.demander", schema: z.object({ pret: identifiant }), cible: (v) => v.pret, beneficiaire: (tx, v) => duPret(tx, { id: v.pret }),
+    titre: "Annuler une remise enregistrée par erreur", permission: "corrections.demander", delegation: "corrections.valider", schema: z.object({ pret: identifiant }), cible: (v) => v.pret, beneficiaire: (tx, v) => duPret(tx, { id: v.pret }),
     async resume(v) {
       const p = await db.loan.findUnique({ where: { id: v.pret }, include: QUI });
       return p ? [`Remise de ${fcfa(p.principal)}, prêt ${p.reference}`, nom(p.borrower), "Le prêt redevient en attente de remise. Possible seulement sans aucun remboursement."] : ["Prêt introuvable"];
@@ -45,7 +45,7 @@ export const OPERATIONS_FINANCIERES = {
     executer: (tx, v, auteur, motif) => corrigerRemise(tx, v.pret, motif, auteur),
   }),
   exoneration: definir({
-    titre: "Annuler les pénalités d'une échéance", permission: "corrections.demander", schema: z.object({ echeance: identifiant }), cible: (v) => v.echeance, beneficiaire: (tx, v) => duPret(tx, { schedule: { some: { id: v.echeance } } }),
+    titre: "Annuler les pénalités d'une échéance", permission: "corrections.demander", delegation: "corrections.valider", schema: z.object({ echeance: identifiant }), cible: (v) => v.echeance, beneficiaire: (tx, v) => duPret(tx, { schedule: { some: { id: v.echeance } } }),
     async resume(v) {
       const e = await db.repaymentSchedule.findUnique({ where: { id: v.echeance }, include: { loan: { include: QUI } } });
       return e ? [`Échéance ${e.number} du prêt ${e.loan.reference}, prévue le ${enDate(e.dueDate)}`, nom(e.loan.borrower), "Annule les pénalités dues le jour de l'application. D'autres peuvent s'ajouter si le retard continue."] : ["Échéance introuvable"];
@@ -64,7 +64,7 @@ export const OPERATIONS_FINANCIERES = {
     },
   }),
   derogation_parrainage: definir({
-    titre: "Accepter un dossier sans recommandation", schema: z.object({ demande: identifiant }), cible: (v) => v.demande, beneficiaire: async (tx, v) => (await tx.loanApplication.findUnique({ where: { id: v.demande }, include: { borrower: true } }))?.borrower.userId,
+    titre: "Accepter un dossier sans recommandation", delegation: "prets.approuver_superieur", schema: z.object({ demande: identifiant }), cible: (v) => v.demande, beneficiaire: async (tx, v) => (await tx.loanApplication.findUnique({ where: { id: v.demande }, include: { borrower: true } }))?.borrower.userId,
     async resume(v) {
       const d = await db.loanApplication.findUnique({ where: { id: v.demande }, include: QUI });
       return d ? [`Demande ${d.reference} de ${nom(d.borrower)}`, "Les autres conditions restent obligatoires."] : ["Demande introuvable"];
@@ -77,7 +77,7 @@ export const OPERATIONS_FINANCIERES = {
     },
   }),
   capital: definir({
-    titre: "Apporter ou retirer du capital", schema: z.object({ sens: z.enum(["apport", "retrait"], "Choisissez une opération."), compte, montant: francs() }),
+    titre: "Apporter ou retirer du capital", delegation: "capital.gerer", schema: z.object({ sens: z.enum(["apport", "retrait"], "Choisissez une opération."), compte, montant: francs() }),
     resume: (v) => [`${v.sens === "apport" ? "Apport" : "Retrait"} de ${fcfa(v.montant)}`, `Compte : ${COMPTES[v.compte]}`],
     async executer(tx, v, auteur, motif) {
       const apport = v.sens === "apport";
@@ -92,7 +92,7 @@ export const OPERATIONS_FINANCIERES = {
     },
   }),
   transfert: definir({
-    titre: "Transférer entre la caisse et Orange Money", schema: z.object({ depuis: compte, montant: francs() }),
+    titre: "Transférer entre la caisse et Orange Money", delegation: "capital.gerer", schema: z.object({ depuis: compte, montant: francs() }),
     resume: (v) => [`${fcfa(v.montant)}, depuis : ${COMPTES[v.depuis]}`, `Vers : ${COMPTES[v.depuis === "CAISSE" ? "ORANGE_MONEY" : "CAISSE"]}`],
     async executer(tx, v, auteur, motif) {
       await sortieCouverte(tx, v.depuis, v.montant);

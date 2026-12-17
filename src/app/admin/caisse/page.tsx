@@ -28,7 +28,7 @@ export default async function Page() {
         </div>
         <div className="space-y-4" key={n}>
           {s.permissions.has("paiements.confirmer") && (["confier", "recevoir"] as const).map((sens) => <div key={sens}>{bloc(sens === "confier" ? "Confier des espèces à un agent" : "Recevoir les espèces d'un agent", <Formulaire action={mouvementAgent} fixe={{ sens, jeton: randomUUID() }} code champs={[{ nom: "agent", libelle: "Agent", type: "choix", options: sens === "confier" ? agents : tous }, { nom: "montant", libelle: "Montant compté ensemble", suffixe: "F", type: "nombre" }]} bouton={sens === "confier" ? "Confier ce montant" : "Enregistrer le versement"} />)}</div>)}
-          {s.permissions.has("configuration.gerer") && <>
+          {s.permissions.has("capital.gerer") && <>
             {bloc("Apporter ou retirer du capital", <FormulaireSensible operation="capital" champs={[{ nom: "sens", libelle: "Opération", type: "boutons", options: [["apport", "Apport"], ["retrait", "Retrait"]] }, { nom: "compte", libelle: "Compte", type: "choix", options: COMPTES }, { nom: "montant", libelle: "Montant", suffixe: "F", type: "nombre" }]} bouton="Enregistrer" />)}
             {bloc("Transférer entre la caisse et Orange Money", <FormulaireSensible operation="transfert" champs={[{ nom: "depuis", libelle: "Depuis", type: "choix", options: COMPTES }, { nom: "montant", libelle: "Montant", suffixe: "F", type: "nombre" }]} bouton="Enregistrer le transfert" />)}
           </>}

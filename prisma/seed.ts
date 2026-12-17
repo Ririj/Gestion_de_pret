@@ -49,7 +49,7 @@ async function reglages() {
     await db.loanTier.createMany({
       data: [
         { position: 1, label: "Petit prêt", minAmount: 0, maxAmount: 100000, requiresReferral: true },
-        { position: 2, label: "Prêt intermédiaire", minAmount: 100001, maxAmount: 150000, requiresGuarantee: true },
+        { position: 2, label: "Prêt intermédiaire", minAmount: 100001, maxAmount: 150000, requiresReferral: true },
         { position: 3, label: "Grand prêt", minAmount: 150001, maxAmount: null, requiresGuarantee: true, requiresDebtAcknowledgment: true, requiresSuperAdmin: true },
       ],
     });

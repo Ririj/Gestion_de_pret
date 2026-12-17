@@ -6,6 +6,7 @@ export const PARAMETRES = {
   "session.avertissement_minutes": { label: "Avertissement avant la déconnexion (minutes)", defaut: 5 as number },
   "otp.parrainage_minutes": { label: "Validité d'un code de recommandation (minutes)", defaut: 15 as number },
   "parrainage.codes_par_jour": { label: "Codes de recommandation par jour et par recommandeur", defaut: 20 as number },
+  "parrainage.remise_pourcent": { label: "Rabais sur les intérêts avec une recommandation (% des intérêts, 0 pour aucun)", defaut: 0 as number },
   "connexion.essais_max": { label: "Échecs de connexion avant blocage temporaire", defaut: 5 as number },
   "connexion.blocage_minutes": { label: "Durée du blocage temporaire (minutes)", defaut: 15 as number },
   "entreprise.nom": { label: "Nom légal du prêteur (contrats et reçus)", defaut: "" as string },

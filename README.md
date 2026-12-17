@@ -10,7 +10,7 @@ Application web pour gérer des prêts : demande, étude du dossier, contrat sig
 | Recommandeur | Créer des codes de recommandation |
 | Agent | Remettre et encaisser des espèces |
 | Administration | Étudier les dossiers, vérifier les paiements, suivre la caisse |
-| Super administrateur | Valider, régler les taux, gérer les comptes |
+| Super administrateur | Valider, régler les taux, gérer les comptes, confier des pouvoirs à un administrateur |
 
 ## Technologies
 

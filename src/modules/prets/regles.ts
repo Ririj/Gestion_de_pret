@@ -11,7 +11,7 @@ export const reglesActives = cache(async () => {
   return { interet, penalite, remise, tranches };
 });
 
-/** `tauxRemise` : part des intérêts offerte au client connecté s'il est fidèle. */
+/** `tauxRemise` : part des intérêts offerte au client connecté, fidèle ou recommandé. */
 export async function reglesSimulateur(tauxRemise = "0") {
   const { interet } = await reglesActives();
   if (!interet) return null;
