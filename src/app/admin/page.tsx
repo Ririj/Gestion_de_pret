@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { GuidesEquipe } from "@/components/guides-equipe";
 import { Colonnes } from "@/components/graphiques";
 import { Donnees } from "@/components/ui/page";
 import { fcfa } from "@/lib/format";
@@ -45,7 +44,6 @@ export default async function Page() {
         <section className="carte"><h2 className="text-xl">Activité</h2><div className="mt-3"><Donnees lignes={[["Total décaissé", fcfa(t.decaisse)], ["Total remboursé", fcfa(t.rembourse)], ["Emprunteurs inscrits", t.emprunteurs], ["Prêts actifs", t.actifs], ["Prêts soldés", t.soldes], ["Garanties conservées", t.garanties]]} /></div></section>
         <section className="carte"><h2 className="text-xl">Retards les plus anciens</h2>{t.enRetard.length === 0 ? <p className="mt-3 text-sourdine">Aucun retard aujourd'hui.</p> : <ul className="mt-3 divide-y divide-trait">{t.enRetard.map((p) => <li key={p.id} className="flex items-center justify-between gap-4 py-3"><div><Link href={`/admin/emprunteurs/${p.emprunteur.id}`} className="lien">{p.emprunteur.user.firstName} {p.emprunteur.user.lastName}</Link><p className="text-sm text-alerte">{p.joursRetard} jours de retard</p></div><p className="montant font-bold">{fcfa(p.totalRestant)}</p></li>)}</ul>}</section>
       </div>
-      <GuidesEquipe permissions={s.permissions} />
     </div>
   );
 }

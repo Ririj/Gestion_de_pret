@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Formulaire } from "@/components/formulaire";
-import { GuidesEquipe } from "@/components/guides-equipe";
 import { EnTete, Vide } from "@/components/ui/page";
 import { Statut } from "@/components/ui/statut";
 import { m } from "@/finance";
@@ -11,7 +10,7 @@ import { soldeDe } from "@/modules/comptabilite/grand-livre";
 import { declarerRemise, encaisserRendezVous, remettreEspeces } from "@/modules/tresorerie/actions-agent";
 
 export default async function Page() {
-  const { user, permissions } = await exiger("espace.agent");
+  const { user } = await exiger("espace.agent");
   const nom = { include: { borrower: { include: { user: { select: { firstName: true, lastName: true, phone: true } } } } } } as const;
   // Chaque requête est limitée aux missions affectées à cet agent.
   const [remises, rdv, conversations, detenu, recus] = await Promise.all([
@@ -41,7 +40,6 @@ export default async function Page() {
           <section className="rounded-xl bg-foret p-6 text-white"><h2 className="text-lg text-white">Espèces que vous détenez</h2><p className="montant mt-2 text-3xl font-extrabold">{fcfa(detenu)}</p><p className="mt-2 text-white/85">À remettre à l&apos;administration ou aux clients prévus.</p></section>
           {recus.length > 0 && <section><h2 className="mb-3 text-xl">Mes dernières opérations</h2><ul className="carte divide-y divide-trait py-1! sm:py-2!">{recus.map((t) => <li key={t.id} className="flex items-center justify-between gap-3 py-3"><span>{enDateCourte(t.occurredAt)}, {t.type === "DECAISSEMENT" ? "remise" : "encaissement"}</span>{t.receipts[0] && <Link href={`/recus/${t.receipts[0].id}`} className="lien">{t.receipts[0].reference}</Link>}</li>)}</ul></section>}
           <section><h2 className="mb-3 text-xl">Mes conversations</h2>{conversations.length === 0 ? <Vide titre="Aucune conversation" /> : <ul className="carte divide-y divide-trait py-1! sm:py-2!">{conversations.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><Link href={`/agent/messages/${c.id}`} className="lien">{c.subject}</Link><Statut code={c.status} /></li>)}</ul>}</section>
-          <GuidesEquipe permissions={permissions} />
         </div>
       </div>
     </>
